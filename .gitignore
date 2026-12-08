@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# 环境与数据
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.sqlite3
+
+# 前端
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log

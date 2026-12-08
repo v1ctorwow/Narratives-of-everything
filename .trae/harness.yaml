@@ -1,0 +1,57 @@
+# Harness 清单（v1）
+
+本文件描述仓库内 AI 开发代理的组成、边界与校验入口，供人和 Agent 共用。
+
+version: 1
+project: narratives
+stack:
+  backend: python 3.12 / fastapi / sqlalchemy 2 / langgraph
+  frontend: vue3 / typescript / vite / pinia / element-plus
+  infra: docker compose（mysql / redis / qdrant / minio / api / worker / nginx）
+
+layers:
+  api: backend/app/api
+  service: backend/app/services
+  repository: backend/app/repositories
+  orchestration: backend/app/ai
+  data: backend/app/db
+
+commands:
+  install: uv sync --all-groups
+  dev-api: uv run uvicorn app.main:app --reload --app-dir backend --port 8000
+  test: uv run pytest backend/tests -q
+  lint: uv run ruff check backend
+  migrate: uv run alembic -c backend/alembic.ini upgrade head
+  dev-web: npm --prefix frontend run dev
+  build-web: npm --prefix frontend run build
+
+gates:
+  - name: lint
+    run: uv run ruff check backend
+  - name: unit
+    run: uv run pytest backend/tests -q
+  - name: migration
+    run: uv run alembic -c backend/alembic.ini upgrade head
+  - name: web-build
+    run: npm --prefix frontend run build
+
+agents:
+  - name: architect
+    scope: api/service/repository 分层与数据模型
+    contract: 任何跨层改动必须先更新本清单或 docs，再实现
+  - name: backend-dev
+    scope: backend/app
+    contract: 遵守 .trae/rules/project_rules.md，新增逻辑先写 service
+  - name: frontend-dev
+    scope: frontend/src
+    contract: 组件不直连接口与 WS，统一走 api/ 与 stores/
+  - name: reviewer
+    scope: 全仓库
+    contract: 按 gates 逐项验证，输出阻断项清单
+
+forbidden:
+  - 在 api 层写 SQL 或业务分支
+  - 在 service 层拼 SQL 字符串
+  - 提交 .env / 数据库文件 / node_modules
+  - 使用 pip / requirements.txt 管理依赖
+  - 在测试中调用真实大模型

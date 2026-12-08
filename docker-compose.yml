@@ -1,0 +1,95 @@
+name: narratives
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: narratives
+      MYSQL_USER: narratives
+      MYSQL_PASSWORD: narratives
+      MYSQL_ROOT_PASSWORD: root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    volumes:
+      - qdrant_data:/qdrant/storage
+    ports:
+      - "6333:6333"
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: narratives
+      MINIO_ROOT_PASSWORD: narratives
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: narratives_checkpoint
+      POSTGRES_USER: narratives
+      POSTGRES_PASSWORD: narratives
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      ENV: prod
+      DATABASE_URL: mysql+aiomysql://narratives:narratives@mysql:3306/narratives
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-bytes-min}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      LLM_API_KEY: ${DASHSCOPE_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+      CORS_ORIGINS: '["http://localhost:8080"]'
+    command:
+      - sh
+      - -c
+      - uv run --frozen alembic -c backend/alembic.ini upgrade head && uv run --frozen uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  mysql_data:
+  redis_data:
+  qdrant_data:
+  minio_data:
+  pg_data:
