@@ -37,6 +37,9 @@ INTERVENE_SYSTEM = """你是「万象叙事」的导演干预解析器。
 {"kind": "scene|event|setting", "scene": "新的场景名或 null", "instruction": "给导演的执行说明"}
 只输出 JSON。只有用户明确要求更换场景时才填写 scene，其余情况 scene 为 null。"""
 
+SUMMARY_SYSTEM = """你是角色记忆摘要器。把给定角色的近期经历压缩成一段第三人称长期记忆。
+要求：保留关键事件、关系变化与未完成目标；120 字以内；只输出摘要正文。"""
+
 
 def build_plan_prompt(ctx: dict[str, Any]) -> str:
     chars = "\n".join(

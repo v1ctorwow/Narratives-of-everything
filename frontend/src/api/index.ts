@@ -1,8 +1,9 @@
-import { request } from './http'
+import { downloadFile, request } from './http'
 import type {
   Branch,
   Character,
   Chunk,
+  ExportTask,
   ForkResult,
   GraphNode,
   IndexJob,
@@ -13,6 +14,8 @@ import type {
   Relation,
   RetrievalHit,
   Session,
+  ShareData,
+  ShareLink,
   Stats,
   StoryGraph,
   TreeData,
@@ -172,4 +175,34 @@ export const worldApi = {
     request<{ query: string; hits: RetrievalHit[] }>(
       `/projects/${projectId}/retrieval?q=${encodeURIComponent(query)}&top_k=${topK}`,
     ),
+}
+
+export const exportApi = {
+  create: (
+    sessionId: number,
+    payload: { branch_id: number; format: string; start_round?: number; end_round?: number },
+  ) =>
+    request<ExportTask>(`/sessions/${sessionId}/exports`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  list: (sessionId: number) => request<ExportTask[]>(`/sessions/${sessionId}/exports`),
+  download: (taskId: number, filename: string) =>
+    downloadFile(`/exports/${taskId}/download`, filename),
+}
+
+export const shareApi = {
+  create: (
+    projectId: number,
+    payload: { scope: string; target_id: number; expire_days?: number },
+  ) =>
+    request<ShareLink>(`/projects/${projectId}/share_links`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  list: (projectId: number) =>
+    request<ShareLink[]>(`/projects/${projectId}/share_links`),
+  revoke: (linkId: number) =>
+    request(`/share_links/${linkId}`, { method: 'DELETE' }),
+  resolve: (token: string) => request<ShareData>(`/share/${token}`),
 }

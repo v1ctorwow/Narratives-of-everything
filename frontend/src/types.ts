@@ -119,9 +119,45 @@ export interface TreeData {
 export interface Stats {
   rounds: number
   nodes: number
+  branches?: number
   by_speaker: Record<string, number>
+  events?: string[]
   prompt_tokens: number
   completion_tokens: number
+}
+
+export interface ExportTask {
+  id: number
+  session_id: number
+  branch_id: number
+  format: string
+  status: string
+  download_url: string | null
+  created_at: string | null
+  finished_at: string | null
+}
+
+export interface ShareLink {
+  id: number
+  project_id: number
+  scope: string
+  target_id: number
+  token: string
+  url: string
+  expire_at: string | null
+  created_at: string | null
+}
+
+export interface ShareData {
+  scope: 'project' | 'session'
+  project: { id: number; name: string }
+  session?: Session
+  branch?: Branch | null
+  branches?: Branch[]
+  nodes?: StoryNode[]
+  stats?: Stats
+  sessions?: Session[]
+  expire_at?: string | null
 }
 
 export interface Material {

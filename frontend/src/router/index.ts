@@ -20,11 +20,22 @@ const router = createRouter({
       name: 'world',
       component: () => import('@/views/WorldView.vue'),
     },
+    {
+      path: '/projects/:projectId/sessions/:sessionId/export',
+      name: 'export',
+      component: () => import('@/views/ExportView.vue'),
+    },
+    {
+      path: '/share/:token',
+      name: 'share',
+      component: () => import('@/views/ShareView.vue'),
+    },
   ],
 })
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
+  if (to.name === 'share') return true
   if (to.name !== 'login' && !auth.token) {
     return { name: 'login' }
   }

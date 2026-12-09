@@ -14,6 +14,7 @@ from app.ai.prompts import (
     INTERVENE_SYSTEM,
     NARRATE_SYSTEM,
     PLAN_SYSTEM,
+    SUMMARY_SYSTEM,
     build_act_prompt,
     build_narrate_prompt,
     build_plan_prompt,
@@ -29,6 +30,8 @@ class LLMProvider(Protocol):
     async def narrate(self, ctx: dict[str, Any], lines: list[dict[str, Any]]) -> str: ...
 
     async def parse_intervention(self, text: str, scene: str) -> dict[str, Any]: ...
+
+    async def summarize(self, character: dict[str, Any], lines: list[str]) -> str: ...
 
 
 _SCENE_PATTERN = re.compile(
@@ -122,6 +125,11 @@ class FakeLLM:
     async def parse_intervention(self, text: str, scene: str) -> dict[str, Any]:
         return heuristic_intervention(text)
 
+    async def summarize(self, character: dict[str, Any], lines: list[str]) -> str:
+        excerpt = "；".join(line.strip() for line in lines[-3:] if line.strip())[:100]
+        goal = character.get("goal") or "查明真相"
+        return f"{character['name']}近期的经历：{excerpt}。目前仍以「{goal}」为目标。"
+
 
 class CloudQwenLLM:
     """云端 Qwen（DashScope OpenAI 兼容端点），也可指向任意 OpenAI 兼容服务。"""
@@ -206,6 +214,15 @@ class CloudQwenLLM:
             return data
         except Exception:
             return heuristic_intervention(text)
+
+    async def summarize(self, character: dict[str, Any], lines: list[str]) -> str:
+        body = "\n".join(lines[-15:])
+        prompt = (
+            f"角色：{character['name']}\n人设：{character.get('personality', '')}\n"
+            f"目标：{character.get('goal', '')}\n近期经历：\n{body}\n请输出长期记忆摘要。"
+        )
+        text = await self._chat(self._plan_llm, SUMMARY_SYSTEM, prompt)
+        return text.strip() or f"{character['name']}继续追查眼前之事。"
 
 
 @lru_cache

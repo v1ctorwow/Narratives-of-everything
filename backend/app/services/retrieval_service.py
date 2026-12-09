@@ -91,7 +91,9 @@ async def build_character_context(
     world = await retrieve_world(db, project_id, query)
 
     memory = await memory_service.short_term(db, branch_id, character["id"])
-    memory.extend(await memory_service.long_term(db, character["id"], branch_id))
+    memory.extend(
+        await memory_service.long_term(db, character["id"], branch_id, round_no)
+    )
     history = await memory_service.related_history(db, branch_id, query)
 
     top_score = world[0][1] if world else 0.0

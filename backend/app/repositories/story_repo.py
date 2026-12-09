@@ -325,10 +325,25 @@ async def session_stats(
             ).where(LLMCallLog.session_id == session_id)
         )
     ).one()
+    branch_count = await db.scalar(
+        select(func.count())
+        .select_from(StoryBranch)
+        .where(StoryBranch.session_id == session_id)
+    )
+    event_rows = (
+        await db.scalars(
+            select(StoryNode.content)
+            .where(*node_filter, StoryNode.node_type == "event")
+            .order_by(StoryNode.id.desc())
+            .limit(20)
+        )
+    ).all()
     return {
         "rounds": int(max_round or 0),
         "nodes": int(total_nodes or 0),
+        "branches": int(branch_count or 0),
         "by_speaker": {str(speaker_id): count for speaker_id, count in by_speaker},
+        "events": list(event_rows),
         "prompt_tokens": int(tokens[0] or 0),
         "completion_tokens": int(tokens[1] or 0),
     }

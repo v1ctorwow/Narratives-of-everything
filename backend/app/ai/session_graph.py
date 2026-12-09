@@ -17,6 +17,7 @@ from app.ai.round_graph import round_graph
 from app.db.base import async_session_factory
 from app.db.models import StorySession
 from app.repositories import story_repo
+from app.services import memory_summary_service
 from app.services.ws_manager import ws_manager
 
 
@@ -81,6 +82,9 @@ async def run_round(state: SessionState) -> dict[str, Any]:
         "should_end": should_end,
     }
     await ws_manager.publish(state["session_id"], state["branch_id"], "round_end", summary)
+    await memory_summary_service.maybe_summarize(
+        state["session_id"], state["branch_id"], next_round
+    )
     # 自动模式给事件循环让出执行权，避免长循环饿死其他请求
     await asyncio.sleep(0)
     return {"round": next_round, "last_summary": summary}

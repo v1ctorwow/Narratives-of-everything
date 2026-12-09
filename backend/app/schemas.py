@@ -188,3 +188,16 @@ class ChunkUpdate(BaseModel):
 class MemoryUpdate(BaseModel):
     content: str | None = Field(default=None, min_length=1)
     importance: int | None = Field(default=None, ge=1, le=5)
+
+
+class ExportIn(BaseModel):
+    branch_id: int
+    format: Literal["txt", "md", "script", "json"] = "md"
+    start_round: int | None = Field(default=None, ge=1)
+    end_round: int | None = Field(default=None, ge=1)
+
+
+class ShareLinkIn(BaseModel):
+    scope: Literal["project", "session"] = "session"
+    target_id: int
+    expire_days: int | None = Field(default=7, ge=1, le=365)

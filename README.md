@@ -2,7 +2,7 @@
 
 基于 FastAPI + LangGraph + Vue3 的互动叙事生成平台。用户上传世界观与角色设定，多个角色 Agent 自主对话、决策、推进剧情，用户在回路中干预，最终演化出无固定脚本的故事线。
 
-当前版本：**M0–M4（工程骨架 + 单轮闭环 + RAG 与短期记忆 + 分支与干预 + 完整推演工作台）**。
+当前版本：**M0–M5（M0–M4 + 长期记忆摘要、导出、统计与只读分享）**。
 
 ## 已实现
 
@@ -22,9 +22,12 @@
 - **分支级场景（M3）**：场景随分支隔离，干预切换场景不会影响原分支
 - **角色面板（M4）**：人设查看/编辑并生成新版本、短期/长期记忆列表与修正、好感/信任/畏惧关系指标
 - **剧情树（M4）**：ECharts 分支图，节点按分支着色，点击节点可切换分支；超过 300 节点自动折叠为「主干 + 当前分支」
-- Vue3 前端：登录、项目列表、推演三栏主界面、世界观素材页、干预/回溯/分支切换、角色面板与剧情树
+- **长期记忆摘要（M5）**：每 10 轮按分支异步生成角色摘要，失败下一轮重试；记忆按轮次做遗忘衰减
+- **导出（M5）**：TXT 小说 / Markdown / 分角色剧本 / JSON 四种格式，支持分支与轮次范围，异步任务 + 下载
+- **统计与分享（M5）**：轮次、节点、分支、Token、角色出场、关键事件；生成带有效期的只读分享链接
+- Vue3 前端：登录、项目列表、推演三栏主界面、世界观素材页、干预/回溯、角色面板、剧情树、导出统计页、只读分享页
 
-未实现（M5+）：长期记忆摘要、导出与分享、多实例 WS 广播。
+未实现（M6）：生产部署编排、监控告警与 24h 稳定性验收。
 
 ## 目录结构
 
@@ -123,6 +126,8 @@ docker compose up -d --build
 | 干预 | `POST /sessions/{id}/intervene`（god / command，派生新分支） |
 | 分支 | `GET /sessions/{id}/branches`、`PUT /branches/{id}`、`POST /branches/{id}/fork` |
 | 树/统计 | `GET /sessions/{id}/tree`、`/stats`、`/graph`、`/relations?branch_id=` |
+| 导出 | `POST/GET /sessions/{id}/exports`、`GET /exports/{id}/download` |
+| 分享 | `POST/GET /projects/{id}/share_links`、`DELETE /share_links/{id}`、`GET /share/{token}` |
 | 素材 | `POST/GET /api/v1/materials`、`DELETE /materials/{id}`、`POST /materials/{id}/reparse` |
 | 切片 | `GET /chunks?material_id=`、`PUT /chunks/{id}` |
 | 索引 | `POST/GET /api/v1/projects/{id}/index_jobs` |
@@ -135,7 +140,7 @@ docker compose up -d --build
 ## 分支策略
 
 - `master`：受保护主分支，只接受通过门禁的合并
-- `feat/*`：功能开发；M0–M1 在 `feat/m0-m1-foundation`，界面主题在 `feat/ui-templates`，M2 在 `feat/m2-rag-memory`，M3 在 `feat/m3-branch-intervention`，M4 在 `feat/m4-workbench`
+- `feat/*`：功能开发；M0–M1 在 `feat/m0-m1-foundation`，界面主题在 `feat/ui-templates`，M2 在 `feat/m2-rag-memory`，M3 在 `feat/m3-branch-intervention`，M4 在 `feat/m4-workbench`，M5 在 `feat/m5-export-share`
 - `fix/*`：缺陷修复
 
 提交信息：`type(scope): subject`，例 `feat(story): add round graph`。
@@ -149,11 +154,11 @@ docker compose up -d --build
 - `.trae/skills/backend-dev`、`frontend-dev`：开发规范
 - `.trae/commands/`：`/dev-api`、`/test`、`/migrate`
 
-## 已知限制（M4）
+## 已知限制（M5）
 
 - Checkpoint 使用进程内 `InMemorySaver`；重启后从 MySQL 当前轮次重建，可继续推演
 - 异步任务为进程内 asyncio，多实例部署需切换 ARQ + Redis Pub/Sub
 - 短期记忆当前由 MySQL 最近剧情承载；接 Redis List 时替换 `memory_service` 读取实现
 - 离线 Embedding 为词面哈希，语义检索能力有限；配置模型 Key 后自动走云端 embeddings
 - 剧情树在超过 300 节点时只渲染主干与当前分支；回溯按“截至该节点”复制剧情与当前关系
-- 长期记忆摘要、导出分享、多实例广播为 M5/M6 范围
+- 导出文件存 `data/exports`，分享页只展示主线；生产部署、对象存储与监控告警为 M6 范围

@@ -8,7 +8,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, characters, health, projects, sessions, world, ws
+from app.api import (
+    auth,
+    characters,
+    exports,
+    health,
+    projects,
+    sessions,
+    share,
+    world,
+    ws,
+)
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.response import fail
@@ -62,4 +72,6 @@ app.include_router(projects.router, prefix=settings.api_prefix)
 app.include_router(characters.router, prefix=settings.api_prefix)
 app.include_router(sessions.router, prefix=settings.api_prefix)
 app.include_router(world.router, prefix=settings.api_prefix)
+app.include_router(exports.router, prefix=settings.api_prefix)
+app.include_router(share.router, prefix=settings.api_prefix)
 app.include_router(ws.router)

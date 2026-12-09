@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     chunk_overlap_ratio: float = 0.2
     short_term_rounds: int = 20
 
+    # ---- M5 记忆摘要 / 导出 ----
+    export_dir: str = "data/exports"
+    summary_interval: int = 10
+    summary_window: int = 10
+    decay_lambda: float = 0.05
+
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 

@@ -5,6 +5,7 @@ M2 先用 MySQL 中最近剧情承载短期记忆；接 Redis List 时替换本�
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -14,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.db.models import Character, CharMemory, StoryNode, User
-from app.repositories import character_repo, memory_repo
+from app.repositories import character_repo, memory_repo, story_repo
 from app.schemas import MemoryUpdate
 from app.services import project_service
 
@@ -73,17 +74,34 @@ async def short_term(
 
 
 async def long_term(
-    db: AsyncSession, character_id: int, branch_id: int, limit: int = 5
+    db: AsyncSession,
+    character_id: int,
+    branch_id: int,
+    current_round: int | None = None,
+    limit: int = 5,
 ) -> list[str]:
     rows = (
         await db.scalars(
             select(CharMemory)
             .where(CharMemory.character_id == character_id, CharMemory.branch_id == branch_id)
             .order_by(CharMemory.id.desc())
-            .limit(limit)
+            .limit(limit * 3)
         )
     ).all()
-    return [row.content for row in rows]
+    scored: list[tuple[float, CharMemory]] = []
+    for row in rows:
+        if current_round is not None and row.round > 0:
+            weight = row.importance * math.exp(
+                -settings.decay_lambda * max(current_round - row.round, 0)
+            )
+            row.weight = round(weight, 4)
+            if weight < 0.2:
+                continue
+            scored.append((weight, row))
+        else:
+            scored.append((row.importance, row))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [row.content for _, row in scored[:limit]]
 
 
 async def related_history(
@@ -120,7 +138,13 @@ def short_term_round_window() -> int:
     return settings.short_term_rounds
 
 
-def serialize_memory(memory: CharMemory) -> dict[str, Any]:
+def serialize_memory(memory: CharMemory, current_round: int | None = None) -> dict[str, Any]:
+    weight = memory.weight
+    if current_round is not None and memory.round > 0:
+        weight = round(
+            memory.importance * math.exp(-settings.decay_lambda * max(current_round - memory.round, 0)),
+            4,
+        )
     return {
         "id": memory.id,
         "character_id": memory.character_id,
@@ -129,7 +153,8 @@ def serialize_memory(memory: CharMemory) -> dict[str, Any]:
         "memory_type": memory.memory_type,
         "content": memory.content,
         "importance": memory.importance,
-        "weight": memory.weight,
+        "weight": weight,
+        "round": memory.round,
         "created_at": memory.created_at.isoformat() if memory.created_at else None,
     }
 
@@ -141,8 +166,9 @@ async def list_memories(
     if character is None:
         raise ApiError(20001, "角色不存在")
     await project_service.ensure_access(db, user, character.project_id)
+    current_round = await story_repo.max_round(db, branch_id)
     rows = await memory_repo.list_by_character_branch(db, character_id, branch_id)
-    return [serialize_memory(row) for row in rows]
+    return [serialize_memory(row, current_round) for row in rows]
 
 
 async def update_memory(

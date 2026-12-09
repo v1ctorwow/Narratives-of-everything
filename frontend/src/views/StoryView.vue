@@ -33,6 +33,7 @@
           />
         </el-select>
         <el-button class="btn-solid topbar-btn" @click="goWorld">世界观</el-button>
+        <el-button class="btn-solid topbar-btn" @click="goExport">导出与统计</el-button>
         <el-button class="btn-solid topbar-btn" @click="dialogVisible = true">新建推演</el-button>
       </div>
     </header>
@@ -921,6 +922,17 @@ function back() {
 
 function goWorld() {
   void router.push({ name: 'world', params: { projectId } })
+}
+
+function goExport() {
+  if (!store.session) {
+    ElMessage.warning('请先创建或选择会话')
+    return
+  }
+  void router.push({
+    name: 'export',
+    params: { projectId, sessionId: store.session.id },
+  })
 }
 
 watch(

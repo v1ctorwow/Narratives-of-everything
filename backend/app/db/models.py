@@ -221,7 +221,20 @@ class CharMemory(Base):
     content: Mapped[str] = mapped_column(Text, default="")
     importance: Mapped[int] = mapped_column(Integer, default=3)
     weight: Mapped[float] = mapped_column(Float, default=1.0)
+    round: Mapped[int] = mapped_column(Integer, default=0)
     vector_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ShareLink(Base):
+    __tablename__ = "share_link"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), index=True)
+    scope: Mapped[str] = mapped_column(String(16), default="session")
+    target_id: Mapped[int] = mapped_column(Integer)
+    token: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    expire_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

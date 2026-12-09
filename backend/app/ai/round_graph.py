@@ -467,6 +467,7 @@ async def commit_node(state: RoundState) -> dict[str, Any]:
                         memory_type="short",
                         content=proposal["content"].strip()[:MAX_CONTENT_LEN],
                         importance=3,
+                        round=round_no,
                     )
                 )
                 seq += 1
