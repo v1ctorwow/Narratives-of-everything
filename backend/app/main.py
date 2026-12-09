@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -19,13 +20,15 @@ from app.api import (
     world,
     ws,
 )
+from app.core import metrics
 from app.core.config import settings
 from app.core.errors import ApiError
+from app.core.logging import configure_logging
 from app.core.response import fail
 from app.core.trace import trace_id_middleware
 from app.db.base import init_db
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+configure_logging()
 logger = logging.getLogger(__name__)
 
 
@@ -39,6 +42,23 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=f"{settings.app_name} API", version="0.1.0", lifespan=lifespan)
 app.middleware("http")(trace_id_middleware)
+
+
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    route = request.scope.get("route")
+    route_path = getattr(route, "path", request.url.path)
+    metrics.HTTP_REQUESTS.labels(
+        request.method, route_path, str(response.status_code)
+    ).inc()
+    metrics.HTTP_LATENCY.labels(request.method, route_path).observe(
+        time.perf_counter() - started
+    )
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

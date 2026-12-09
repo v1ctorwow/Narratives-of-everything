@@ -60,8 +60,10 @@ services:
     build:
       context: .
       dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
     environment:
       ENV: prod
+      LOG_JSON: "true"
       DATABASE_URL: mysql+aiomysql://narratives:narratives@mysql:3306/narratives
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-bytes-min}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
@@ -83,15 +85,41 @@ services:
       - uploads_data:/app/data/uploads
     ports:
       - "8000:8000"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   web:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
     depends_on:
       - api
     ports:
       - "8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
 
 volumes:
   mysql_data:

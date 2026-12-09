@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.ai.llm import get_llm, llm_model_name
+from app.core import metrics
 from app.db.base import async_session_factory
 from app.db.models import (
     Character,
@@ -85,10 +86,14 @@ async def _timed_llm(state: RoundState, purpose: str, coro):
     started = time.perf_counter()
     try:
         result = await coro
-        await _write_llm_log(state, purpose, int((time.perf_counter() - started) * 1000), "ok")
+        elapsed = int((time.perf_counter() - started) * 1000)
+        metrics.record_llm_call(purpose, "ok", elapsed)
+        await _write_llm_log(state, purpose, elapsed, "ok")
         return result
     except Exception:
-        await _write_llm_log(state, purpose, int((time.perf_counter() - started) * 1000), "error")
+        elapsed = int((time.perf_counter() - started) * 1000)
+        metrics.record_llm_call(purpose, "error", elapsed)
+        await _write_llm_log(state, purpose, elapsed, "error")
         raise
 
 
@@ -225,6 +230,9 @@ async def retrieve_node(state: RoundState) -> dict[str, Any]:
                 character=character,
             )
         await db.commit()
+    if contexts:
+        total_latency = sum(item.get("latency_ms", 0) for item in contexts.values())
+        metrics.RETRIEVAL_LATENCY.observe(total_latency / 1000 / len(contexts))
     return {"retrieval": contexts}
 
 

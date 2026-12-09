@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import time
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.llm import using_fake_llm
 from app.api.deps import get_db
 from app.core.config import settings
+from app.core.metrics import metrics_payload
 from app.core.response import ok
 
 router = APIRouter(tags=["health"])
@@ -30,3 +31,9 @@ async def health(db: AsyncSession = Depends(get_db)):
             "ts": int(time.time() * 1000),
         }
     )
+
+
+@router.get("/metrics")
+async def metrics():
+    payload, media_type = metrics_payload()
+    return Response(content=payload, media_type=media_type)

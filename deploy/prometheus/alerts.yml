@@ -1,0 +1,47 @@
+groups:
+  - name: narratives-alerts
+    rules:
+      - alert: ApiDown
+        expr: up{job="narratives-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "万象叙事 API 不可达"
+          description: "Prometheus 连续 1 分钟抓取失败。"
+
+      - alert: HighHttpErrorRate
+        expr: |
+          sum(rate(narratives_http_requests_total{status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(narratives_http_requests_total[5m])), 0.001)
+          > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP 5xx 错误率超过 5%"
+
+      - alert: HighLlmErrorRate
+        expr: |
+          sum(rate(narratives_llm_calls_total{status="error"}[10m]))
+          /
+          clamp_min(sum(rate(narratives_llm_calls_total[10m])), 0.001)
+          > 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "模型调用错误率超过 10%"
+
+      - alert: SlowHttpP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(narratives_http_latency_seconds_bucket[5m])) by (le)
+          ) > 3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP P95 延迟超过 3 秒"

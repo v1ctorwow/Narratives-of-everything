@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     app_name: str = "万象叙事"
     env: str = "dev"
     api_prefix: str = "/api/v1"
+    log_json: bool = False
+    log_level: str = "INFO"
 
     # 默认本地轻量模式：SQLite；生产改为 mysql+aiomysql
     database_url: str = "sqlite+aiosqlite:///./data/narratives.db"

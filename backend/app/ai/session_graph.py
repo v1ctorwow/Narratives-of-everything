@@ -14,6 +14,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from app.ai.round_graph import round_graph
+from app.core import metrics
 from app.db.base import async_session_factory
 from app.db.models import StorySession
 from app.repositories import story_repo
@@ -62,18 +63,23 @@ async def run_round(state: SessionState) -> dict[str, Any]:
         max_rounds = session.max_rounds
         project_id = session.project_id
 
-    result = await round_graph.ainvoke(
-        {
-            "session_id": state["session_id"],
-            "branch_id": state["branch_id"],
-            "project_id": project_id,
-            "round": next_round,
-            "max_rounds": max_rounds,
-            "settings": settings,
-            "recent_lines": [],
-        },
-        config={"recursion_limit": 50},
-    )
+    try:
+        result = await round_graph.ainvoke(
+            {
+                "session_id": state["session_id"],
+                "branch_id": state["branch_id"],
+                "project_id": project_id,
+                "round": next_round,
+                "max_rounds": max_rounds,
+                "settings": settings,
+                "recent_lines": [],
+            },
+            config={"recursion_limit": 50},
+        )
+    except Exception:
+        metrics.ROUNDS.labels("error").inc()
+        raise
+    metrics.ROUNDS.labels("ok").inc()
     committed = result.get("committed", [])
     should_end = bool(result.get("should_end"))
     summary = {

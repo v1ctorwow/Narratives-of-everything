@@ -24,6 +24,9 @@ commands:
   migrate: uv run alembic -c backend/alembic.ini upgrade head
   dev-web: npm --prefix frontend run dev
   build-web: npm --prefix frontend run build
+  demo: uv run python scripts/demo_m6.py
+  soak: uv run python scripts/soak_test.py --minutes 60 --interval 5
+  metrics: Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/metrics
 
 gates:
   - name: lint

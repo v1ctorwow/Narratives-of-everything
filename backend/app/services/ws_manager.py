@@ -13,6 +13,8 @@ from typing import Any
 
 from fastapi import WebSocket
 
+from app.core import metrics
+
 
 class WSManager:
     def __init__(self) -> None:
@@ -26,10 +28,12 @@ class WSManager:
         await websocket.accept()
         conn_id = uuid.uuid4().hex
         self._connections[session_id][conn_id] = websocket
+        metrics.WS_CONNECTIONS.inc()
         return conn_id
 
     def disconnect(self, session_id: int, conn_id: str) -> None:
-        self._connections[session_id].pop(conn_id, None)
+        if self._connections[session_id].pop(conn_id, None) is not None:
+            metrics.WS_CONNECTIONS.dec()
 
     def replay(self, session_id: int, branch_id: int, last_seq: int) -> list[dict[str, Any]]:
         history = self._history.get((session_id, branch_id), ())
