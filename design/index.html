@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>万象叙事 · 三套界面模板对比</title>
+<style>
+  :root{
+    --paper:#f5f2ea;
+    --ink:#241f17;
+    --muted:#8a8171;
+    --line:#ddd4c3;
+    --accent:#8c3f2b;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);
+    background:
+      radial-gradient(1000px 500px at 20% -10%,#fbf7ed,transparent 60%),
+      var(--paper);
+  }
+  header{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+    padding:34px 40px 22px;border-bottom:1px solid var(--line);
+  }
+  .brand{font-family:var(--serif);font-size:26px;letter-spacing:8px;margin:0}
+  .sub{font-size:12px;color:var(--muted);letter-spacing:2px;margin-top:8px}
+  .meta{font-family:var(--mono);font-size:11px;color:var(--muted);text-align:right;line-height:1.8}
+  main{padding:26px 40px 46px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .card{
+    background:#fffdf7;border:1px solid var(--line);border-radius:6px;overflow:hidden;
+    box-shadow:0 14px 40px -30px rgba(50,35,15,.5);
+    display:flex;flex-direction:column;
+  }
+  .shot{position:relative;height:292px;overflow:hidden;border-bottom:1px solid var(--line)}
+  .shot iframe{
+    width:1440px;height:900px;border:0;
+    transform:scale(.32);transform-origin:top left;
+    pointer-events:none;
+  }
+  .shot .badge{
+    position:absolute;left:12px;top:12px;z-index:2;font-family:var(--mono);
+    font-size:10px;letter-spacing:2px;padding:4px 8px;background:rgba(255,253,247,.92);
+    border:1px solid rgba(60,45,25,.18);border-radius:3px;
+  }
+  .body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+  .name{font-family:var(--serif);font-size:19px;letter-spacing:3px}
+  .desc{font-size:12px;color:#6f6557;line-height:1.8;margin:8px 0 14px;flex:1}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tags span{
+    font-size:10px;color:#7a6c55;background:#f3ecdf;border:1px solid #e4d9c6;
+    padding:2px 7px;border-radius:2px;
+  }
+  .open{
+    display:block;text-align:center;text-decoration:none;color:#fbf7ee;background:#3a3128;
+    padding:10px;font-size:12px;letter-spacing:3px;border-radius:4px;
+  }
+  .open:hover{background:#4b3f31}
+  .open.b{border:1px solid #c9a45f;background:#191510;color:#e6c88a}
+  .open.b:hover{background:#241d15}
+  .open.c{border:1px solid #1d1a13;background:#f2efe7;color:#17150f;border-radius:0}
+  .open.c:hover{background:#d24b28;border-color:#d24b28;color:#fff8f2}
+  .notes{
+    margin-top:28px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:22px;border-top:1px solid var(--line);padding-top:22px;
+  }
+  .note h3{font-size:12px;letter-spacing:2px;margin:0 0 8px;font-family:var(--mono)}
+  .note p{font-size:11px;line-height:1.9;color:#6f6557;margin:0}
+  footer{padding:0 40px 40px;font-size:11px;color:var(--muted);letter-spacing:.5px}
+  code{font-family:var(--mono);background:#eee7d8;padding:1px 5px;border-radius:2px}
+  @media (max-width:1100px){
+    .grid,.notes{grid-template-columns:1fr}
+    .shot iframe{transform:scale(.55);transform-origin:top left}
+    .shot{height:510px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 class="brand">万象叙事 · 界面模板</h1>
+    <div class="sub">同一份剧情数据 · 三种视觉方向 · 供挑选</div>
+  </div>
+  <div class="meta">3 TEMPLATES<br>1440 × 900 PREVIEW</div>
+</header>
+
+<main>
+  <div class="grid">
+    <article class="card">
+      <div class="shot">
+        <span class="badge">A / 宣纸卷轴</span>
+        <iframe src="./template-a-scroll.html" loading="lazy" title="模板 A 预览"></iframe>
+      </div>
+      <div class="body">
+        <div class="name">宣纸卷轴</div>
+        <div class="desc">延续当前项目的暖纸底色与墨色文字，加入朱砂印章、细虚线分隔与宋体标题。阅读感最接近纸质书卷，改动成本最低。</div>
+        <div class="tags"><span>暖纸</span><span>宋体</span><span>低对比</span><span>低风险</span></div>
+        <a class="open" href="./template-a-scroll.html">打开完整页面 →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="shot">
+        <span class="badge">B / 墨夜鎏金</span>
+        <iframe src="./template-b-night.html" loading="lazy" title="模板 B 预览"></iframe>
+      </div>
+      <div class="body">
+        <div class="name">墨夜鎏金</div>
+        <div class="desc">深墨底 + 鎏金点缀，强调剧场感与沉浸感。适合夜间长时间推演、悬疑/玄幻题材，视觉记忆点最强，但需要整体切换暗色体系。</div>
+        <div class="tags"><span>暗色</span><span>鎏金</span><span>沉浸</span><span>强风格</span></div>
+        <a class="open b" href="./template-b-night.html">打开完整页面 →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="shot">
+        <span class="badge">C / 活字排版</span>
+        <iframe src="./template-c-letterpress.html" loading="lazy" title="模板 C 预览"></iframe>
+      </div>
+      <div class="body">
+        <div class="name">活字排版</div>
+        <div class="desc">报纸编辑体：硬边框、网格、等宽元信息与朱红重音。信息密度最高，适合创作者反复推演与校对，也最像专业写作工具。</div>
+        <div class="tags"><span>编辑体</span><span>硬网格</span><span>高信息密度</span><span>工具感</span></div>
+        <a class="open c" href="./template-c-letterpress.html">打开完整页面 →</a>
+      </div>
+    </article>
+  </div>
+
+  <div class="notes">
+    <div class="note">
+      <h3>A / 适合</h3>
+      <p>希望保持现有风格连续、快速落地；偏阅读向、长篇叙事的用户。实施只需替换 CSS 变量与少量结构。</p>
+    </div>
+    <div class="note">
+      <h3>B / 适合</h3>
+      <p>想强化世界观沉浸感、做差异化演示；夜间使用场景。需要同时处理 Element Plus 的暗色主题与图表配色。</p>
+    </div>
+    <div class="note">
+      <h3>C / 适合</h3>
+      <p>强调“创作工具”定位、信息密度与可扫描性；适合多分支、多轮次的复杂推演。视觉最克制，扩展性强。</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  预览文件位于 <code>design/</code> 目录；选定后我会把对应方案落到 <code>frontend/src</code> 的 Vue 组件与主题变量中。
+</footer>
+</body>
+</html>

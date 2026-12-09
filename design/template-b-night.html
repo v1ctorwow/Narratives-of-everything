@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模板 B · 墨夜鎏金 — 万象叙事</title>
+<style>
+  :root{
+    --bg:#0f0d0b;
+    --bg-2:#14110e;
+    --panel:#191510;
+    --panel-2:#1f1a14;
+    --line:#2e271f;
+    --line-soft:#241f18;
+    --gold:#c9a45f;
+    --gold-2:#e6c88a;
+    --text:#e9e1d3;
+    --muted:#9a8e7c;
+    --dim:#6d6355;
+    --accent:#b8563c;
+    --green:#7f9a6a;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--text);font-family:var(--sans);
+    background:
+      radial-gradient(900px 500px at 78% -10%,rgba(201,164,95,.10),transparent 60%),
+      radial-gradient(700px 500px at 8% 110%,rgba(184,86,60,.07),transparent 55%),
+      var(--bg);
+  }
+  a{color:inherit;text-decoration:none}
+  .demo-bar{
+    height:34px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;font-size:12px;letter-spacing:2px;color:#0f0d0b;
+    background:linear-gradient(90deg,#c9a45f,#e6c88a);
+  }
+  .demo-bar a{opacity:.7}
+  .demo-bar a:hover{opacity:1}
+  .app{height:calc(100vh - 34px);display:flex;flex-direction:column;min-height:640px}
+
+  .topbar{
+    height:68px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 28px;background:rgba(15,13,11,.82);
+    border-bottom:1px solid var(--line);backdrop-filter:blur(8px);
+  }
+  .brand{display:flex;align-items:center;gap:13px}
+  .mark{
+    width:36px;height:36px;border:1px solid var(--gold);position:relative;
+    display:grid;place-items:center;color:var(--gold);
+    font-family:var(--serif);font-size:18px;
+    box-shadow:inset 0 0 18px rgba(201,164,95,.18);
+  }
+  .mark::before,.mark::after{
+    content:"";position:absolute;width:4px;height:4px;background:var(--gold);
+  }
+  .mark::before{left:-2px;top:-2px}
+  .mark::after{right:-2px;bottom:-2px}
+  .brand-name{
+    font-family:var(--serif);font-size:19px;letter-spacing:8px;
+    background:linear-gradient(90deg,#f2e2c2,#c9a45f);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand-sub{font-size:10px;color:var(--dim);letter-spacing:3px;margin-top:3px}
+  .context{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--muted)}
+  .context strong{color:var(--text);font-weight:500}
+  .divider{width:1px;height:15px;background:var(--line)}
+  .status{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:2px;
+    background:rgba(127,154,106,.10);border:1px solid rgba(127,154,106,.35);
+    color:#a9bd96;font-size:11px;letter-spacing:1px;
+  }
+  .status i{width:6px;height:6px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 10px rgba(127,154,106,.8)}
+
+  .layout{
+    flex:1;min-height:0;display:grid;grid-template-columns:252px minmax(0,1fr) 320px;
+    gap:12px;padding:12px 16px 16px;
+  }
+  .panel{
+    min-height:0;background:linear-gradient(180deg,var(--panel),#15110d);
+    border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;
+    position:relative;
+  }
+  .panel::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(201,164,95,.04),transparent 28%);
+  }
+  .panel-head{
+    padding:15px 16px 11px;display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--line-soft);
+  }
+  .panel-title{font-family:var(--serif);font-size:13px;letter-spacing:4px;color:#d8cbb6}
+  .panel-title::before{content:"◇";color:var(--gold);margin-right:8px;font-size:10px}
+  .panel-meta{font-size:10px;color:var(--dim);letter-spacing:2px}
+  .panel-body{padding:14px 16px;overflow:auto;min-height:0}
+  .panel-body::-webkit-scrollbar,.flow::-webkit-scrollbar{width:5px}
+  .panel-body::-webkit-scrollbar-thumb,.flow::-webkit-scrollbar-thumb{
+    background:#3a3227;border-radius:2px}
+
+  .scene-mini{
+    padding:11px 12px;margin-bottom:15px;border-left:2px solid var(--gold);
+    background:linear-gradient(90deg,rgba(201,164,95,.09),transparent);
+  }
+  .scene-mini .label{font-size:9px;letter-spacing:3px;color:var(--gold)}
+  .scene-mini .name{font-family:var(--serif);font-size:17px;letter-spacing:2px;margin-top:5px}
+  .scene-mini .hint{font-size:11px;color:var(--dim);line-height:1.7;margin-top:6px}
+
+  .char{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line-soft)}
+  .char:last-child{border-bottom:0}
+  .avatar{
+    width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+    font-family:var(--serif);font-size:15px;color:#f0e2c6;
+    background:#241d15;border:1px solid #4a3d2b;
+  }
+  .char.c2 .avatar{border-color:#3d4a33;color:#cfdcc0;background:#1a1f16}
+  .char.c3 .avatar{border-color:#42394d;color:#d3c7e0;background:#1b1720}
+  .char-name{font-family:var(--serif);font-size:14px;letter-spacing:1px}
+  .char-meta{font-size:10px;color:var(--dim);margin:3px 0 5px;letter-spacing:.5px}
+  .char-goal{font-size:11px;color:#a89b87;line-height:1.65}
+  .rel{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+  .rel span{
+    font-size:9px;padding:2px 5px;border:1px solid #352c21;color:#9b8b70;
+    background:#1d1812;font-family:var(--mono);
+  }
+
+  .center .panel-head{padding:16px 24px}
+  .flow{padding:6px 30px 28px;overflow:auto;min-height:0}
+  .scene-head{padding:18px 0 16px;border-bottom:1px solid var(--line-soft)}
+  .scene-eyebrow{
+    font-size:10px;letter-spacing:5px;color:var(--gold);margin-bottom:10px;
+  }
+  .scene-title{
+    font-family:var(--serif);font-size:32px;letter-spacing:8px;margin:0;
+    text-shadow:0 0 30px rgba(201,164,95,.18);
+  }
+  .scene-sub{font-size:11px;color:var(--dim);margin-top:9px;letter-spacing:1px}
+
+  .round{
+    display:flex;align-items:center;gap:12px;margin:24px 0 16px;
+    font-family:var(--serif);font-size:11px;letter-spacing:4px;color:#8f8069;
+  }
+  .round::before,.round::after{content:"";height:1px;flex:1;
+    background:linear-gradient(90deg,transparent,#3a3125,transparent)}
+  .msg{margin-bottom:16px;position:relative}
+  .msg-head{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+  .who{font-family:var(--serif);font-size:13px;letter-spacing:2px;color:#d6c8b1}
+  .tag{
+    font-size:9px;letter-spacing:1px;padding:1px 6px;color:#9c8d74;
+    border:1px solid #3b3024;background:#1d1812;
+  }
+  .tag.private{color:#d3ac6b;border-color:#5a4727;background:#231b10}
+  .tag.inner{color:#b9a6d1;border-color:#453a54;background:#1c1722}
+  .bubble{
+    font-family:var(--serif);font-size:15px;line-height:1.95;letter-spacing:.6px;
+    padding:12px 16px;background:linear-gradient(180deg,#1e1913,#1a1510);
+    border:1px solid #2c2419;border-left:2px solid #6d5732;color:#e6dccb;
+  }
+  .msg.private .bubble{
+    background:linear-gradient(180deg,#221b11,#1b1610);border-left-color:var(--gold);
+  }
+  .msg.inner .bubble{
+    background:linear-gradient(180deg,#211820,#181219);border:1px solid #3b2c40;
+    border-left:2px solid #9470a8;color:#d8c6e2;font-style:italic;
+  }
+  .msg.narration .bubble{
+    background:transparent;border:0;border-left:2px solid #3c3428;
+    color:#a2957f;font-style:italic;padding:2px 16px;
+  }
+  .msg.system .bubble{
+    background:rgba(184,86,60,.07);border:1px dashed #5a342b;border-left:2px solid var(--accent);
+    color:#c39a8c;font-size:11px;letter-spacing:1px;font-family:var(--sans);
+  }
+  .meta-row{display:flex;gap:6px;margin-top:7px;opacity:.6}
+  .meta-row span{font-size:9px;color:var(--dim);border:1px solid #2e261c;padding:1px 6px}
+  .round-actions{text-align:center;margin-top:28px}
+  .ghost-btn{
+    background:transparent;color:#b09b76;border:1px solid #4a3c28;
+    padding:8px 22px;font-size:11px;letter-spacing:4px;cursor:pointer;
+  }
+  .ghost-btn:hover{border-color:var(--gold);color:var(--gold-2)}
+
+  .right .panel-body{padding:15px 16px 18px}
+  .ws{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);margin-bottom:14px}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 8px rgba(127,154,106,.9)}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+  .btn{
+    border:1px solid #3a3024;background:#1d1812;color:#b7a88e;
+    padding:10px 8px;font-size:12px;letter-spacing:2px;cursor:pointer;
+    font-family:var(--sans);
+  }
+  .btn:hover{border-color:#6b5737;color:#e2d3b8}
+  .btn.primary{
+    grid-column:span 2;border:1px solid var(--gold);
+    background:linear-gradient(120deg,#c9a45f,#e6c88a);color:#191207;font-weight:600;
+    box-shadow:0 0 24px rgba(201,164,95,.16);
+  }
+  .btn.primary:hover{filter:brightness(1.06)}
+  .section-label{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:9px;letter-spacing:3px;color:var(--dim);margin:18px 0 9px;
+  }
+  .branch{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:9px 11px;margin-bottom:7px;border:1px solid #2d261c;background:#181310;
+    font-size:11px;position:relative;
+  }
+  .branch.active{border-color:#6b5737;background:#1e1811}
+  .branch.active::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold);
+  }
+  .branch .name{font-family:var(--serif);letter-spacing:1px;color:#d3c4ad}
+  .branch .meta{font-size:9px;color:var(--dim);font-family:var(--mono)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{border:1px solid #2d261c;background:#181310;padding:9px 10px}
+  .stat .k{font-size:9px;color:var(--dim);letter-spacing:1px}
+  .stat .v{font-family:var(--mono);font-size:17px;color:var(--gold-2);margin-top:4px}
+  .stat .v small{font-size:9px;color:var(--dim)}
+  .intervene{margin-top:16px}
+  .intervene textarea{
+    width:100%;height:76px;resize:none;background:#15110d;border:1px solid #342b1f;
+    color:var(--text);padding:9px 10px;font-family:var(--sans);font-size:11px;
+    line-height:1.8;outline:none;
+  }
+  .intervene textarea:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,164,95,.10)}
+  .intervene .send{
+    width:100%;margin-top:7px;padding:9px;background:transparent;border:1px solid #5a482c;
+    color:#c9ab78;font-size:11px;letter-spacing:4px;cursor:pointer;
+  }
+  .intervene .send:hover{border-color:var(--gold);color:var(--gold-2)}
+  .footnote{margin-top:14px;font-size:9px;line-height:1.9;color:#5f5648;letter-spacing:.5px}
+  @media (max-width:1180px){
+    .layout{grid-template-columns:220px minmax(0,1fr)}
+    .right{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span>模板 B · 墨夜鎏金</span>
+  <a href="./index.html">返回三套对比</a>
+</div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">万</div>
+      <div>
+        <div class="brand-name">万象叙事</div>
+        <div class="brand-sub">MULTI-AGENT NARRATIVE</div>
+      </div>
+    </div>
+    <div class="context">
+      <span>项目 <strong>浏览器验证项目</strong></span>
+      <span class="divider"></span>
+      <span>会话 <strong>破庙夜话</strong></span>
+      <span class="divider"></span>
+      <span class="status"><i></i>推演中 · 第 3 轮</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left">
+      <div class="panel-head">
+        <div class="panel-title">在场人物</div>
+        <div class="panel-meta">03</div>
+      </div>
+      <div class="panel-body">
+        <div class="scene-mini">
+          <div class="label">CURRENT SCENE</div>
+          <div class="name">破庙 · 雨夜</div>
+          <div class="hint">夜雨封路，庙门被风撞得作响；供桌后有一条通往后山的小径。</div>
+        </div>
+
+        <div class="char">
+          <div class="avatar">沈</div>
+          <div>
+            <div class="char-name">沈砚</div>
+            <div class="char-meta">北境遗孤 · 主角</div>
+            <div class="char-goal">查清灭门真相，找到当年告密者。</div>
+            <div class="rel"><span>62</span><span>55</span><span>20</span></div>
+          </div>
+        </div>
+        <div class="char c2">
+          <div class="avatar">白</div>
+          <div>
+            <div class="char-name">白露</div>
+            <div class="char-meta">药庐传人 · 盟友</div>
+            <div class="char-goal">护住沈砚，同时查明师父死因。</div>
+            <div class="rel"><span>71</span><span>68</span><span>12</span></div>
+          </div>
+        </div>
+        <div class="char c3">
+          <div class="avatar">裴</div>
+          <div>
+            <div class="char-name">裴无咎</div>
+            <div class="char-meta">行商 · 中立</div>
+            <div class="char-goal">把水搅浑，从中获利。</div>
+            <div class="rel"><span>44</span><span>31</span><span>58</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="panel center">
+      <div class="panel-head">
+        <div class="panel-title">剧情流</div>
+        <div class="panel-meta">SYNCED · 128</div>
+      </div>
+      <div class="flow">
+        <div class="scene-head">
+          <div class="scene-eyebrow">CHAPTER III</div>
+          <h1 class="scene-title">雨夜破庙</h1>
+          <div class="scene-sub">第 3 轮 / 共 12 轮 · 导演目标：逼出信件的来源</div>
+        </div>
+
+        <div class="round">第二回</div>
+
+        <div class="msg narration">
+          <div class="msg-head"><span class="who">旁白</span></div>
+          <div class="bubble">雨点砸在破庙的瓦上，梁间灰尘簌簌落下。三个人谁也没有先开口。</div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-head"><span class="who">沈砚</span><span class="tag">公开</span></div>
+          <div class="bubble">「那封信，是你送来的？」</div>
+          <div class="meta-row"><span>dialogue</span><span>target: 裴无咎</span></div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-head"><span class="who">裴无咎</span><span class="tag">公开</span></div>
+          <div class="bubble">「沈公子，信是谁写的不重要。重要的是——有人不想让你活着看到它。」</div>
+          <div class="meta-row"><span>dialogue</span><span>target: 沈砚</span></div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-head"><span class="who">白露</span><span class="tag">动作</span></div>
+          <div class="bubble">白露悄悄把手按在药囊上，侧身挡在沈砚与庙门之间。</div>
+        </div>
+
+        <div class="msg inner">
+          <div class="msg-head"><span class="who">沈砚</span><span class="tag inner">内心</span></div>
+          <div class="bubble">他在拖时间。香灰味不是从庙里来的。</div>
+        </div>
+
+        <div class="round">第三回</div>
+
+        <div class="msg narration">
+          <div class="msg-head"><span class="who">旁白</span></div>
+          <div class="bubble">一阵风灌进来，烛火猛地压低。雨声里混进了远处马蹄踏水的声音。</div>
+        </div>
+
+        <div class="msg private">
+          <div class="msg-head"><span class="who">白露</span><span class="tag private">私有</span></div>
+          <div class="bubble">「别信他。他的袖口有香灰味，和信纸上的味道一样。」</div>
+        </div>
+
+        <div class="msg">
+          <div class="msg-head"><span class="who">裴无咎</span><span class="tag">动作</span></div>
+          <div class="bubble">裴无咎笑了笑，把伞往门口挪了半寸，正好挡住退路。</div>
+        </div>
+
+        <div class="msg system">
+          <div class="msg-head"><span class="who">系统</span></div>
+          <div class="bubble">导演触发事件「夜雨封路」：本场景暂时不可离开。</div>
+        </div>
+
+        <div class="round-actions">
+          <button class="ghost-btn">继 续 下 一 轮</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="panel-head">
+        <div class="panel-title">推演控制</div>
+        <div class="panel-meta">MANUAL</div>
+      </div>
+      <div class="panel-body">
+        <div class="ws"><span class="dot"></span>WebSocket 已连接 · 当前分支「主线」</div>
+
+        <div class="controls">
+          <button class="btn primary">继续一轮</button>
+          <button class="btn">暂停</button>
+          <button class="btn">结束</button>
+        </div>
+
+        <div class="section-label"><span>分支</span><span>02</span></div>
+        <div class="branch active">
+          <span class="name">主线 · 破庙夜话</span>
+          <span class="meta">18</span>
+        </div>
+        <div class="branch">
+          <span class="name">支线 · 雨夜分歧</span>
+          <span class="meta">06</span>
+        </div>
+
+        <div class="section-label"><span>本轮统计</span><span>ROUND 03</span></div>
+        <div class="stats">
+          <div class="stat"><div class="k">轮次</div><div class="v">3 <small>/ 12</small></div></div>
+          <div class="stat"><div class="k">节点</div><div class="v">18</div></div>
+          <div class="stat"><div class="k">PROMPT</div><div class="v">4,820</div></div>
+          <div class="stat"><div class="k">COMPLETION</div><div class="v">1,366</div></div>
+        </div>
+
+        <div class="intervene">
+          <div class="section-label"><span>导演干预</span><span>GOD MODE</span></div>
+          <textarea placeholder="例如：让门外突然响起敲门声，逼裴无咎先暴露身份……"></textarea>
+          <button class="send">发 出 干 预</button>
+        </div>
+
+        <div class="footnote">干预会落为一条 intervention 节点，并从当前轮次派生新分支；原剧情线保留。</div>
+      </div>
+    </aside>
+  </main>
+</div>
+</body>
+</html>

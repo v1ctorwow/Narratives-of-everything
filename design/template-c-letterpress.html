@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模板 C · 活字排版 — 万象叙事</title>
+<style>
+  :root{
+    --paper:#f2efe7;
+    --paper-2:#eae6da;
+    --ink:#17150f;
+    --ink-2:#3d382c;
+    --muted:#837a68;
+    --line:#c9c1b0;
+    --line-hard:#1d1a13;
+    --accent:#d24b28;
+    --accent-soft:#f6e2d8;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Courier New",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--ink);font-family:var(--sans);
+    background:
+      repeating-linear-gradient(0deg,rgba(23,21,15,.018) 0 1px,transparent 1px 4px),
+      var(--paper);
+  }
+  a{color:inherit;text-decoration:none}
+  .demo-bar{
+    height:34px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;font-family:var(--mono);font-size:11px;letter-spacing:2px;
+    background:var(--line-hard);color:#f2efe7;
+  }
+  .demo-bar a{opacity:.7}
+  .demo-bar a:hover{opacity:1}
+  .app{height:calc(100vh - 34px);display:flex;flex-direction:column;min-height:640px}
+
+  .masthead{
+    display:grid;grid-template-columns:1fr auto;align-items:end;gap:20px;
+    padding:16px 24px 12px;border-bottom:3px double var(--line-hard);background:var(--paper);
+  }
+  .brand-line{display:flex;align-items:baseline;gap:16px}
+  .brand-name{
+    font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:10px;line-height:1;
+  }
+  .brand-en{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted)}
+  .mast-meta{display:flex;align-items:center;gap:18px;font-family:var(--mono);font-size:11px;
+    color:var(--ink-2);letter-spacing:1px}
+  .mast-meta b{font-weight:600}
+  .status{
+    display:inline-flex;align-items:center;gap:7px;padding:4px 10px;
+    border:1px solid var(--line-hard);background:var(--accent);color:#fff7f0;
+    font-size:10px;letter-spacing:2px;
+  }
+  .status i{width:5px;height:5px;background:#fff7f0;border-radius:50%}
+
+  .layout{
+    flex:1;min-height:0;display:grid;grid-template-columns:244px minmax(0,1fr) 304px;
+    gap:10px;padding:10px 14px 14px;
+  }
+  .panel{
+    min-height:0;background:var(--paper);border:1px solid var(--line-hard);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 12px;border-bottom:1px solid var(--line-hard);
+    background:var(--paper-2);
+  }
+  .panel-title{
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:3px;
+  }
+  .panel-title::before{content:"/ ";color:var(--accent)}
+  .panel-meta{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  .panel-body{padding:12px;overflow:auto;min-height:0}
+  .panel-body::-webkit-scrollbar,.flow::-webkit-scrollbar{width:5px}
+  .panel-body::-webkit-scrollbar-thumb,.flow::-webkit-scrollbar-thumb{background:var(--line)}
+
+  .scene-box{
+    border:1px solid var(--line);padding:10px 11px;margin-bottom:14px;position:relative;
+    background:var(--paper-2);
+  }
+  .scene-box::after{
+    content:"SCENE";position:absolute;right:6px;top:6px;
+    font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--muted);
+  }
+  .scene-box .label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--accent)}
+  .scene-box .name{font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:2px;margin:5px 0}
+  .scene-box .hint{font-size:11px;line-height:1.7;color:var(--ink-2)}
+
+  .char{display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;
+    padding:10px 0;border-bottom:1px dashed var(--line)}
+  .char:last-child{border-bottom:0}
+  .idx{
+    font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:2px;
+  }
+  .char-name{font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:1px}
+  .char-meta{font-family:var(--mono);font-size:9px;color:var(--muted);margin:2px 0 5px;letter-spacing:1px}
+  .char-goal{font-size:11px;line-height:1.65;color:var(--ink-2)}
+  .rel{display:flex;gap:8px;margin-top:6px;font-family:var(--mono);font-size:9px;color:var(--ink-2)}
+  .rel span{border-bottom:1px solid var(--accent)}
+
+  .center .panel-head{padding:9px 16px}
+  .flow{padding:0 20px 24px;overflow:auto;min-height:0}
+  .scene-head{display:grid;grid-template-columns:96px 1fr;gap:18px;
+    padding:20px 0 16px;border-bottom:3px solid var(--line-hard)}
+  .scene-no{
+    font-family:var(--serif);font-size:64px;line-height:.9;color:var(--accent);
+    letter-spacing:-2px;
+  }
+  .scene-no small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:2px;
+    color:var(--muted);margin-top:10px}
+  .scene-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:4px;color:var(--muted);
+    margin-bottom:7px}
+  .scene-title{font-family:var(--serif);font-size:31px;letter-spacing:7px;margin:0;font-weight:700}
+  .scene-sub{font-size:11px;color:var(--ink-2);margin-top:8px;letter-spacing:.5px}
+
+  .round{
+    display:flex;align-items:center;gap:12px;margin:22px 0 6px;
+    font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted);
+  }
+  .round::after{content:"";height:1px;background:var(--line);flex:1}
+  .entry{
+    display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;
+    padding:13px 0;border-bottom:1px dashed var(--line);
+  }
+  .entry:last-of-type{border-bottom:0}
+  .speaker{font-family:var(--serif);font-size:13px;font-weight:700;letter-spacing:1px}
+  .speaker .kind{
+    display:block;font-family:var(--mono);font-size:8px;font-weight:400;color:var(--muted);
+    letter-spacing:1px;margin-top:4px;
+  }
+  .speaker .kind.private{color:#b07a2c}
+  .speaker .kind.inner{color:#7b5c96}
+  .content{font-family:var(--serif);font-size:15px;line-height:1.95;letter-spacing:.4px}
+  .entry.narration .content{font-style:italic;color:#5c5546}
+  .entry.narration .speaker{color:var(--muted)}
+  .entry.inner .content{
+    background:var(--accent-soft);border-left:3px solid #9a7ab3;padding:7px 12px;
+    color:#4c3a56;font-style:italic;
+  }
+  .entry.private .content{
+    background:#faf0dc;border-left:3px solid #c49a4e;padding:7px 12px;
+  }
+  .entry.system .content{
+    font-family:var(--mono);font-size:10px;letter-spacing:1px;color:#8a4634;
+    background:#f7e7de;border:1px dashed #d9a68e;padding:7px 10px;
+  }
+  .meta{font-family:var(--mono);font-size:8px;color:var(--muted);letter-spacing:1px;margin-top:6px}
+  .round-actions{margin:24px 0 0;text-align:center}
+  .ghost-btn{
+    font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--ink);
+    background:transparent;border:1px solid var(--line-hard);padding:9px 20px;cursor:pointer;
+  }
+  .ghost-btn:hover{background:var(--ink);color:var(--paper)}
+
+  .right .panel-body{padding:12px}
+  .ws{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:9px;
+    color:var(--muted);margin-bottom:12px;letter-spacing:.5px}
+  .dot{width:5px;height:5px;background:#4d6b3c;border-radius:50%}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .btn{
+    font-family:var(--sans);font-size:12px;letter-spacing:2px;padding:10px 6px;
+    background:transparent;border:1px solid var(--line-hard);color:var(--ink);cursor:pointer;
+  }
+  .btn:hover{background:var(--paper-2)}
+  .btn.primary{
+    grid-column:span 2;background:var(--line-hard);color:var(--paper);
+    border-color:var(--line-hard);font-weight:600;
+  }
+  .btn.primary:hover{background:var(--accent);border-color:var(--accent)}
+  .section-label{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);
+    margin:16px 0 7px;padding-bottom:4px;border-bottom:1px solid var(--line);
+  }
+  .branch{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 9px;border:1px solid var(--line);margin-bottom:6px;
+    font-size:11px;background:var(--paper);
+  }
+  .branch.active{border-color:var(--line-hard);background:var(--paper-2);
+    box-shadow:inset 3px 0 0 var(--accent)}
+  .branch .name{font-family:var(--serif);font-weight:600;letter-spacing:1px}
+  .branch .meta{font-family:var(--mono);font-size:9px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}
+  .stat{padding:8px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .stat:nth-child(2n){border-right:0}
+  .stat:nth-last-child(-n+2){border-bottom:0}
+  .stat .k{font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--muted)}
+  .stat .v{font-family:var(--serif);font-size:20px;font-weight:700;margin-top:2px}
+  .stat .v small{font-family:var(--mono);font-size:9px;font-weight:400;color:var(--muted)}
+  .intervene{margin-top:14px}
+  .intervene textarea{
+    width:100%;height:74px;resize:none;background:#fbf8ef;border:1px solid var(--line-hard);
+    padding:8px 9px;font-family:var(--sans);font-size:11px;line-height:1.8;outline:none;color:var(--ink);
+  }
+  .intervene textarea:focus{box-shadow:3px 3px 0 var(--accent)}
+  .intervene .send{
+    width:100%;margin-top:6px;padding:9px;background:var(--accent);border:1px solid var(--accent);
+    color:#fff8f2;font-size:11px;letter-spacing:4px;cursor:pointer;font-family:var(--sans);
+  }
+  .intervene .send:hover{filter:brightness(.94)}
+  .footnote{margin-top:13px;font-family:var(--mono);font-size:8px;line-height:1.9;
+    color:var(--muted);letter-spacing:.3px}
+  @media (max-width:1180px){
+    .layout{grid-template-columns:220px minmax(0,1fr)}
+    .right{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span>TEMPLATE C / 活字排版</span>
+  <a href="./index.html">返回三套对比</a>
+</div>
+
+<div class="app">
+  <header class="masthead">
+    <div class="brand-line">
+      <div class="brand-name">万象叙事</div>
+      <div class="brand-en">THE NARRATIVE PRESS · 2026</div>
+    </div>
+    <div class="mast-meta">
+      <span>项目 <b>浏览器验证项目</b></span>
+      <span>会话 <b>破庙夜话</b></span>
+      <span class="status"><i></i>推演中 · 第 3 轮</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel left">
+      <div class="panel-head">
+        <div class="panel-title">在场人物</div>
+        <div class="panel-meta">03</div>
+      </div>
+      <div class="panel-body">
+        <div class="scene-box">
+          <div class="label">当前场景</div>
+          <div class="name">破庙 · 雨夜</div>
+          <div class="hint">夜雨封路，庙门被风撞得作响；供桌后有一条通往后山的小径。</div>
+        </div>
+
+        <div class="char">
+          <div class="idx">01</div>
+          <div>
+            <div class="char-name">沈砚</div>
+            <div class="char-meta">北境遗孤 / 主角</div>
+            <div class="char-goal">查清灭门真相，找到当年告密者。</div>
+            <div class="rel"><span>好感 62</span><span>信任 55</span><span>畏惧 20</span></div>
+          </div>
+        </div>
+        <div class="char">
+          <div class="idx">02</div>
+          <div>
+            <div class="char-name">白露</div>
+            <div class="char-meta">药庐传人 / 盟友</div>
+            <div class="char-goal">护住沈砚，同时查明师父死因。</div>
+            <div class="rel"><span>好感 71</span><span>信任 68</span><span>畏惧 12</span></div>
+          </div>
+        </div>
+        <div class="char">
+          <div class="idx">03</div>
+          <div>
+            <div class="char-name">裴无咎</div>
+            <div class="char-meta">行商 / 中立</div>
+            <div class="char-goal">把水搅浑，从中获利。</div>
+            <div class="rel"><span>好感 44</span><span>信任 31</span><span>畏惧 58</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="panel center">
+      <div class="panel-head">
+        <div class="panel-title">剧情流</div>
+        <div class="panel-meta">SYNCED / 128</div>
+      </div>
+      <div class="flow">
+        <div class="scene-head">
+          <div class="scene-no">03<small>ROUND</small></div>
+          <div>
+            <div class="scene-eyebrow">CHAPTER III / 第三回</div>
+            <h1 class="scene-title">雨夜破庙</h1>
+            <div class="scene-sub">共 12 轮 · 导演目标：逼出信件的来源</div>
+          </div>
+        </div>
+
+        <div class="round">第二回 / ROUND 02</div>
+
+        <div class="entry narration">
+          <div class="speaker">旁白<span class="kind">narration</span></div>
+          <div class="content">雨点砸在破庙的瓦上，梁间灰尘簌簌落下。三个人谁也没有先开口。</div>
+        </div>
+
+        <div class="entry">
+          <div class="speaker">沈砚<span class="kind">公开 / dialogue</span></div>
+          <div>
+            <div class="content">「那封信，是你送来的？」</div>
+            <div class="meta">target: 裴无咎</div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="speaker">裴无咎<span class="kind">公开 / dialogue</span></div>
+          <div>
+            <div class="content">「沈公子，信是谁写的不重要。重要的是——有人不想让你活着看到它。」</div>
+            <div class="meta">target: 沈砚</div>
+          </div>
+        </div>
+
+        <div class="entry">
+          <div class="speaker">白露<span class="kind">公开 / action</span></div>
+          <div class="content">白露悄悄把手按在药囊上，侧身挡在沈砚与庙门之间。</div>
+        </div>
+
+        <div class="entry inner">
+          <div class="speaker">沈砚<span class="kind inner">内心 / inner</span></div>
+          <div class="content">他在拖时间。香灰味不是从庙里来的。</div>
+        </div>
+
+        <div class="round">第三回 / ROUND 03</div>
+
+        <div class="entry narration">
+          <div class="speaker">旁白<span class="kind">narration</span></div>
+          <div class="content">一阵风灌进来，烛火猛地压低。雨声里混进了远处马蹄踏水的声音。</div>
+        </div>
+
+        <div class="entry private">
+          <div class="speaker">白露<span class="kind private">私有 / private</span></div>
+          <div class="content">「别信他。他的袖口有香灰味，和信纸上的味道一样。」</div>
+        </div>
+
+        <div class="entry">
+          <div class="speaker">裴无咎<span class="kind">公开 / action</span></div>
+          <div class="content">裴无咎笑了笑，把伞往门口挪了半寸，正好挡住退路。</div>
+        </div>
+
+        <div class="entry system">
+          <div class="speaker">系统<span class="kind">event</span></div>
+          <div class="content">导演触发事件「夜雨封路」：本场景暂时不可离开。</div>
+        </div>
+
+        <div class="round-actions">
+          <button class="ghost-btn">继续下一轮 / NEXT</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="panel-head">
+        <div class="panel-title">推演控制</div>
+        <div class="panel-meta">MANUAL</div>
+      </div>
+      <div class="panel-body">
+        <div class="ws"><span class="dot"></span>WebSocket 已连接 / 主线</div>
+
+        <div class="controls">
+          <button class="btn primary">继续一轮</button>
+          <button class="btn">暂停</button>
+          <button class="btn">结束</button>
+        </div>
+
+        <div class="section-label"><span>分支</span><span>02</span></div>
+        <div class="branch active">
+          <span class="name">主线 · 破庙夜话</span>
+          <span class="meta">18 NODES</span>
+        </div>
+        <div class="branch">
+          <span class="name">支线 · 雨夜分歧</span>
+          <span class="meta">06 NODES</span>
+        </div>
+
+        <div class="section-label"><span>本轮统计</span><span>ROUND 03</span></div>
+        <div class="stats">
+          <div class="stat"><div class="k">轮次</div><div class="v">3<small>/12</small></div></div>
+          <div class="stat"><div class="k">节点</div><div class="v">18</div></div>
+          <div class="stat"><div class="k">Prompt</div><div class="v">4.8<small>k</small></div></div>
+          <div class="stat"><div class="k">Completion</div><div class="v">1.3<small>k</small></div></div>
+        </div>
+
+        <div class="intervene">
+          <div class="section-label"><span>导演干预</span><span>GOD</span></div>
+          <textarea placeholder="例如：让门外突然响起敲门声，逼裴无咎先暴露身份……"></textarea>
+          <button class="send">发 出 干 预</button>
+        </div>
+
+        <div class="footnote">干预会落为一条 intervention 节点，并从当前轮次派生新分支；原剧情线保留。</div>
+      </div>
+    </aside>
+  </main>
+</div>
+</body>
+</html>
