@@ -52,15 +52,30 @@ def build_act_prompt(ctx: dict[str, Any], character: dict[str, Any]) -> str:
     recent = "\n".join(ctx.get("recent_lines", [])[-12:])
     target_hint = ctx.get("target_hint") or ""
     reject_hint = ctx.get("reject_reason") or ""
-    return (
-        f"当前场景：{ctx['scene']}\n"
-        f"本轮导演目标：{ctx.get('plan_goal', '')}\n"
-        f"你可见的最近剧情：\n{recent or '（无）'}\n"
-        f"{target_hint}\n"
-        f"{('上一次生成被驳回，原因：' + reject_hint) if reject_hint else ''}\n"
-        f"可用角色：{ctx.get('visible_characters_text', '')}\n"
-        "请以角色身份做出一次行动。"
+    sections: list[str] = [
+        f"当前场景：{ctx['scene']}",
+        f"本轮导演目标：{ctx.get('plan_goal', '')}",
+    ]
+    if ctx.get("world_context"):
+        sections.append(f"【世界观设定（必须遵守）】\n{ctx['world_context']}")
+    if ctx.get("memory_context"):
+        sections.append(f"【你的记忆】\n{ctx['memory_context']}")
+    if ctx.get("history_context"):
+        sections.append(f"【相关剧情】\n{ctx['history_context']}")
+    sections.extend(
+        [
+            f"你可见的最近剧情：\n{recent or '（无）'}",
+            target_hint,
+            (
+                f"上一次生成被驳回，原因：{reject_hint}"
+                if reject_hint
+                else ""
+            ),
+            f"可用角色：{ctx.get('visible_characters_text', '')}",
+            "请以角色身份做出一次行动。",
+        ]
     )
+    return "\n".join(section for section in sections if section)
 
 
 def build_narrate_prompt(ctx: dict[str, Any], lines: list[dict[str, Any]]) -> str:

@@ -1,5 +1,16 @@
 import { request } from './http'
-import type { Branch, Character, Project, Session, Stats, TreeData } from '@/types'
+import type {
+  Branch,
+  Character,
+  Chunk,
+  IndexJob,
+  Material,
+  Project,
+  RetrievalHit,
+  Session,
+  Stats,
+  TreeData,
+} from '@/types'
 
 export const authApi = {
   register: (payload: { username: string; password: string; email?: string }) =>
@@ -32,8 +43,7 @@ export const characterApi = {
   }) => request<Character>('/characters', { method: 'POST', body: JSON.stringify(payload) }),
 }
 
-export const sessionApi = {
-  list: (projectId: number) => request<Session[]>(`/sessions?project_id=${projectId}`),
+export const sessionApi = {  list: (projectId: number) => request<Session[]>(`/sessions?project_id=${projectId}`),
   create: (payload: {
     project_id: number
     name: string
@@ -68,4 +78,36 @@ export const sessionApi = {
   branches: (sessionId: number) => request<Branch[]>(`/sessions/${sessionId}/branches`),
   stats: (sessionId: number, branchId?: number) =>
     request<Stats>(`/sessions/${sessionId}/stats${branchId ? `?branch_id=${branchId}` : ''}`),
+}
+
+export const worldApi = {
+  listMaterials: (projectId: number) =>
+    request<Material[]>(`/materials?project_id=${projectId}`),
+  upload: (projectId: number, title: string, category: string, file: File) => {
+    const form = new FormData()
+    form.append('project_id', String(projectId))
+    form.append('title', title)
+    form.append('category', category)
+    form.append('file', file)
+    return request<Material>('/materials', { method: 'POST', body: form })
+  },
+  deleteMaterial: (materialId: number) =>
+    request(`/materials/${materialId}`, { method: 'DELETE' }),
+  reparse: (materialId: number) =>
+    request<Material>(`/materials/${materialId}/reparse`, { method: 'POST' }),
+  chunks: (materialId: number) => request<Chunk[]>(`/chunks?material_id=${materialId}`),
+  updateChunk: (
+    chunkId: number,
+    payload: { content?: string; importance?: number; enabled?: boolean },
+  ) => request<Chunk>(`/chunks/${chunkId}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  indexJobs: (projectId: number) =>
+    request<IndexJob[]>(`/projects/${projectId}/index_jobs`),
+  requestIndex: (projectId: number) =>
+    request<{ accepted: boolean; task_id: string }>(`/projects/${projectId}/index_jobs`, {
+      method: 'POST',
+    }),
+  retrieval: (projectId: number, query: string, topK = 5) =>
+    request<{ query: string; hits: RetrievalHit[] }>(
+      `/projects/${projectId}/retrieval?q=${encodeURIComponent(query)}&top_k=${topK}`,
+    ),
 }

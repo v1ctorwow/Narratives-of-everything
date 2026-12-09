@@ -27,6 +27,7 @@ from app.db.models import (
     StoryNode,
     StorySession,
 )
+from app.services import retrieval_service
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,7 @@ class RoundState(TypedDict, total=False):
     settings: dict[str, Any]
     characters: list[dict[str, Any]]
     recent_lines: list[str]
+    retrieval: dict[int, dict[str, Any]]
     plan: dict[str, Any]
     proposals: list[dict[str, Any]]
     accepted: list[dict[str, Any]]
@@ -184,12 +186,39 @@ async def plan_node(state: RoundState) -> dict[str, Any]:
 
 
 async def retrieve_node(state: RoundState) -> dict[str, Any]:
-    # M1：RAG 尚未接入，仅使用最近剧情；M2 在检索层替换本节点
-    return {}
+    """并行获取每个登场角色的世界观、记忆与相关剧情（M2）。"""
+    chars = {c["id"]: c for c in state.get("characters", [])}
+    contexts: dict[int, dict[str, Any]] = {}
+    async with async_session_factory() as db:
+        for char_id in state.get("plan", {}).get("turn_order", []):
+            character = chars.get(char_id)
+            if character is None:
+                continue
+            contexts[char_id] = await retrieval_service.build_character_context(
+                db,
+                project_id=state["project_id"],
+                session_id=state["session_id"],
+                branch_id=state["branch_id"],
+                round_no=state["round"],
+                scene=state.get("scene", ""),
+                plan_goal=state.get("plan", {}).get("goal", ""),
+                character=character,
+            )
+        await db.commit()
+    return {"retrieval": contexts}
 
 
 def _visible_characters_text(characters: list[dict[str, Any]]) -> str:
     return "、".join(f"{c['id']}:{c['name']}" for c in characters)
+
+
+def _retrieval_fields(state: RoundState, character_id: int) -> dict[str, Any]:
+    context = state.get("retrieval", {}).get(character_id, {})
+    return {
+        "world_context": "\n".join(context.get("world", [])[:3]),
+        "memory_context": "\n".join(context.get("memory", [])[:6]),
+        "history_context": "\n".join(context.get("history", [])[:3]),
+    }
 
 
 async def _generate(state: RoundState, character: dict[str, Any]) -> dict[str, Any]:
@@ -200,6 +229,7 @@ async def _generate(state: RoundState, character: dict[str, Any]) -> dict[str, A
         "recent_lines": state.get("recent_lines", []),
         "plan_goal": state.get("plan", {}).get("goal", ""),
         "visible_characters_text": _visible_characters_text(state.get("characters", [])),
+        **_retrieval_fields(state, character["id"]),
     }
     try:
         raw = await _timed_llm(state, "act", get_llm().act(ctx, character))
@@ -286,6 +316,7 @@ async def revise_node(state: RoundState) -> dict[str, Any]:
             "plan_goal": state.get("plan", {}).get("goal", ""),
             "visible_characters_text": _visible_characters_text(state.get("characters", [])),
             "reject_reason": reason,
+            **_retrieval_fields(state, char["id"]),
         }
         try:
             raw = await _timed_llm(state, "act", get_llm().act(ctx, char))

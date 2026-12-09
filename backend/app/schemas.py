@@ -165,3 +165,11 @@ class InterveneIn(BaseModel):
     mode: Literal["god", "command"] = "god"
     target_char_id: int | None = None
     text: str = Field(min_length=1, max_length=1000)
+
+
+class ChunkUpdate(BaseModel):
+    content: str | None = None
+    importance: int | None = Field(default=None, ge=1, le=5)
+    enabled: bool | None = None
+    related_characters: list[int] | None = None
+    category: str | None = None

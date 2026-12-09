@@ -2,7 +2,7 @@
 
 基于 FastAPI + LangGraph + Vue3 的互动叙事生成平台。用户上传世界观与角色设定，多个角色 Agent 自主对话、决策、推进剧情，用户在回路中干预，最终演化出无固定脚本的故事线。
 
-当前版本：**M0–M1（工程骨架 + 单轮闭环）**。
+当前版本：**M0–M2（工程骨架 + 单轮闭环 + RAG 与短期记忆）**。
 
 ## 已实现
 
@@ -14,9 +14,12 @@
 - 提交幂等：`(branch_id, round, seq)` 唯一键，重复推进只生效一次
 - WebSocket 推送：`round_start / line / round_end / state / error`，支持 `last_seq` 补发
 - 云端 Qwen（DashScope OpenAI 兼容）接入；无 API Key 时自动降级 FakeLLM
-- Vue3 前端：登录、项目列表、推演三栏主界面（角色 / 剧情流 / 控制与统计）
+- **世界观知识库（M2）**：TXT / MD / PDF / DOCX 上传解析、按标题/段落切片（200–500 token，20% 重叠）、切片预览/编辑/禁用、异步索引与版本切换
+- **分层检索（M2）**：世界观 top-k + 角色短期/长期记忆 + 相关剧情，注入导演/角色 Prompt，记录检索命中日志
+- **向量存储双模式（M2）**：默认本地 `chunk_vector` 表，配置 `QDRANT_URL` 后切 Qdrant；Embedding 默认离线哈希，配置模型 Key 后走云端 embeddings
+- Vue3 前端：登录、项目列表、推演三栏主界面、世界观素材页（上传 / 状态 / 切片 / 检索自测）
 
-未实现（M2+）：RAG 检索与索引、长期记忆摘要、分支干预、导出与分享、多实例 WS 广播。
+未实现（M3+）：分支干预、长期记忆摘要、导出与分享、多实例 WS 广播。
 
 ## 目录结构
 
@@ -33,8 +36,7 @@ frontend/src/       # Vue3 页面、Pinia、API 封装
 scripts/            # seed_demo.py / smoke_m1.py
 deploy/             # Dockerfile 与 nginx 配置
 .trae/              # Harness：规则、技能、命令、清单
-docker-compose.yml
-```
+docker-compose.yml```
 
 ## 快速开始（本地轻量模式）
 
@@ -52,15 +54,17 @@ npm --prefix frontend install
 npm --prefix frontend run dev
 ```
 
-访问 http://127.0.0.1:5173，注册账号即可使用。未配置模型 Key 时 `/health` 返回 `llm=fake`，可完整演示推演。
+访问 http://127.0.0.1:5173，注册账号即可使用。未配置模型 Key 时 `/health` 返回 `llm=fake`，可完整演示推演与检索（离线哈希向量）。
 
-准备演示数据（账号 `webtest / webtest123`）：
+准备演示数据（账号 `webtest / webtest123`，包含「北境设定」素材）：
 
 ```powershell
 uv run python scripts/seed_demo.py
 ```
 
-## 接入云端 Qwen
+进入项目后点右上「世界观」可上传设定、查看切片并做检索自测。
+
+## 接入云端 Qwen 与 Embedding
 
 复制 `.env.example` 为 `.env`，填入 DashScope Key：
 
@@ -68,9 +72,12 @@ uv run python scripts/seed_demo.py
 LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 LLM_API_KEY=sk-xxxx
 LLM_MODEL=qwen-plus
+EMBEDDING_MODEL=text-embedding-v3
 ```
 
-本地 Ollama 14B 硬件不支持，项目统一走云端 Qwen；也可把 `LLM_BASE_URL` 指向任意 OpenAI 兼容端点（vLLM 等）。
+本地 Ollama 14B 硬件不支持，项目统一走云端 Qwen；也可把 `LLM_BASE_URL` 指向任意 OpenAI 兼容端点（vLLM 等）。未配置 Key 时 Embedding 使用本地哈希向量，检索链路仍可跑通。
+
+需要 Qdrant 时增加 `QDRANT_URL=http://127.0.0.1:6333`，索引会自动切到 Qdrant；否则写入本地 `chunk_vector` 表。
 
 ## 测试与质量门禁
 
@@ -108,6 +115,10 @@ docker compose up -d --build
 | 会话 | `POST /api/v1/sessions`、`GET /sessions?project_id=` |
 | 推演 | `POST /sessions/{id}/start`、`/next_round`、`/pause`、`/stop` |
 | 树/统计 | `GET /sessions/{id}/branches`、`/tree`、`/stats` |
+| 素材 | `POST/GET /api/v1/materials`、`DELETE /materials/{id}`、`POST /materials/{id}/reparse` |
+| 切片 | `GET /chunks?material_id=`、`PUT /chunks/{id}` |
+| 索引 | `POST/GET /api/v1/projects/{id}/index_jobs` |
+| 检索自测 | `GET /api/v1/projects/{id}/retrieval?q=&top_k=` |
 | 实时 | `WS /ws/story/{session_id}?branch_id=&token=&last_seq=` |
 | 健康 | `GET /health` |
 
@@ -116,7 +127,7 @@ docker compose up -d --build
 ## 分支策略
 
 - `master`：受保护主分支，只接受通过门禁的合并
-- `feat/*`：功能开发；当前骨架位于 `feat/m0-m1-foundation`
+- `feat/*`：功能开发；M0–M1 在 `feat/m0-m1-foundation`，界面主题在 `feat/ui-templates`，M2 在 `feat/m2-rag-memory`
 - `fix/*`：缺陷修复
 
 提交信息：`type(scope): subject`，例 `feat(story): add round graph`。
@@ -130,8 +141,10 @@ docker compose up -d --build
 - `.trae/skills/backend-dev`、`frontend-dev`：开发规范
 - `.trae/commands/`：`/dev-api`、`/test`、`/migrate`
 
-## 已知限制（M1）
+## 已知限制（M2）
 
 - Checkpoint 使用进程内 `InMemorySaver`；重启后从 MySQL 当前轮次重建，可继续推演
 - 异步任务为进程内 asyncio，多实例部署需切换 ARQ + Redis Pub/Sub
-- RAG、长期记忆、干预分支为 M2/M3 范围
+- 短期记忆当前由 MySQL 最近剧情承载；接 Redis List 时替换 `memory_service` 读取实现
+- 离线 Embedding 为词面哈希，语义检索能力有限；配置模型 Key 后自动走云端 embeddings
+- 长期记忆摘要、干预分支、导出分享为 M3/M5 范围

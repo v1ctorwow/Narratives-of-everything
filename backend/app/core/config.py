@@ -35,6 +35,24 @@ class Settings(BaseSettings):
     # 测试/本地冒烟时同步执行轮次任务（不启用后台任务）
     run_tasks_inline: bool = False
 
+    # ---- RAG / 世界知识库（M2）----
+    upload_dir: str = "data/uploads"
+    max_upload_mb: int = 20
+    allowed_extensions: list[str] = ["txt", "md", "pdf", "docx"]
+    embedding_mode: str = "auto"  # auto | hash | cloud
+    embedding_model: str = "text-embedding-v3"
+    embedding_dim: int = 256
+    qdrant_url: str | None = None
+    qdrant_collection: str = "world_chunks"
+    rerank_url: str | None = None
+    rag_world_top_k: int = 5
+    rag_memory_top_k: int = 3
+    rag_history_top_k: int = 3
+    chunk_min_tokens: int = 200
+    chunk_max_tokens: int = 500
+    chunk_overlap_ratio: float = 0.2
+    short_term_rounds: int = 20
+
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 

@@ -64,7 +64,7 @@ class FakeLLM:
         name = character["name"]
         others = [c for c in ctx.get("characters", []) if c["id"] != character["id"]]
         target = others[0] if others else None
-        round_no = ctx["round"]
+        round_no = ctx.get("round", 1)
         goal = character.get("goal") or "查明真相"
         lines = [
             f"关于「{ctx.get('plan_goal', '眼前之事')}」，你怎么看？",
@@ -72,16 +72,25 @@ class FakeLLM:
             f"{goal}这件事，我不打算再等了。",
         ]
         index = (round_no + character["id"]) % len(lines)
+        content = lines[index]
+        world = (ctx.get("world_context") or "").strip()
+        if world:
+            lines_in_world = [line.strip() for line in world.splitlines() if line.strip()]
+            snippet = next(
+                (line for line in lines_in_world if not line.startswith("#")),
+                lines_in_world[0],
+            )[:60]
+            content = f"{content}（按设定：{snippet}）"
         if target and index != 1:
             return {
                 "act_type": "dialogue",
-                "content": lines[index],
+                "content": content,
                 "target_char_id": target["id"],
                 "visibility": "public",
             }
         return {
             "act_type": "action",
-            "content": f"{name}缓步走向{ctx['scene']}深处，目光扫过四周。",
+            "content": f"{name}缓步走向{ctx['scene']}深处，目光扫过四周。{content}",
             "target_char_id": None,
             "visibility": "public",
         }

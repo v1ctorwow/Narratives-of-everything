@@ -67,6 +67,10 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
       LLM_API_KEY: ${DASHSCOPE_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+      EMBEDDING_MODE: ${EMBEDDING_MODE:-auto}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      QDRANT_URL: http://qdrant:6333
+      UPLOAD_DIR: /app/data/uploads
       CORS_ORIGINS: '["http://localhost:8080"]'
     command:
       - sh
@@ -75,6 +79,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+    volumes:
+      - uploads_data:/app/data/uploads
     ports:
       - "8000:8000"
 
@@ -93,3 +99,4 @@ volumes:
   qdrant_data:
   minio_data:
   pg_data:
+  uploads_data:

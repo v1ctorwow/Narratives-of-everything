@@ -222,3 +222,65 @@ class CharMemory(Base):
     weight: Mapped[float] = mapped_column(Float, default=1.0)
     vector_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class WorldMaterial(Base):
+    __tablename__ = "world_material"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), index=True)
+    title: Mapped[str] = mapped_column(String(128))
+    category: Mapped[str] = mapped_column(String(32), default="其他")
+    source_type: Mapped[str] = mapped_column(String(16))
+    file_url: Mapped[str] = mapped_column(String(512))
+    parse_status: Mapped[str] = mapped_column(String(16), default="pending")
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    error_msg: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class WorldChunk(Base):
+    __tablename__ = "world_chunk"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    material_id: Mapped[int] = mapped_column(ForeignKey("world_material.id"), index=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id"), index=True)
+    seq: Mapped[int] = mapped_column(Integer, default=1)
+    content: Mapped[str] = mapped_column(Text)
+    token_count: Mapped[int] = mapped_column(Integer, default=0)
+    category: Mapped[str] = mapped_column(String(32), default="其他")
+    related_characters: Mapped[list[int]] = mapped_column(JSON, default=list)
+    importance: Mapped[int] = mapped_column(Integer, default=3)
+    vector_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    index_version: Mapped[int] = mapped_column(Integer, default=0)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class ChunkVector(Base):
+    __tablename__ = "chunk_vector"
+    __table_args__ = (
+        UniqueConstraint("chunk_id", "index_version", name="uq_chunk_vector_version"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    chunk_id: Mapped[int] = mapped_column(ForeignKey("world_chunk.id"), index=True)
+    project_id: Mapped[int] = mapped_column(Integer, index=True)
+    index_version: Mapped[int] = mapped_column(Integer, index=True)
+    vector: Mapped[list[float]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class RetrievalLog(Base):
+    __tablename__ = "retrieval_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    branch_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    round: Mapped[int] = mapped_column(Integer, default=0)
+    character_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    query: Mapped[str] = mapped_column(Text, default="")
+    hit_chunk_ids: Mapped[list[int]] = mapped_column(JSON, default=list)
+    top_score: Mapped[float] = mapped_column(Float, default=0.0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

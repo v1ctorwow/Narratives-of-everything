@@ -32,6 +32,7 @@
             :value="item.id"
           />
         </el-select>
+        <el-button class="btn-solid topbar-btn" @click="goWorld">世界观</el-button>
         <el-button class="btn-solid topbar-btn" @click="dialogVisible = true">新建推演</el-button>
       </div>
     </header>
@@ -472,6 +473,10 @@ async function selectBranch(branchId: number) {
 
 function back() {
   void router.push({ name: 'projects' })
+}
+
+function goWorld() {
+  void router.push({ name: 'world', params: { projectId } })
 }
 
 onMounted(async () => {

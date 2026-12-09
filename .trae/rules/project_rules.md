@@ -31,7 +31,9 @@
 - WebSocket 只由 `src/stores/story.ts` 管理，组件不得直连；断线按指数退避重连并携带 `last_seq`。
 - 剧情流渲染按句聚合，禁止逐 token 重排 DOM。
 
-## 5. 质量门禁（M0–M1）
+## 5. 质量门禁（M0–M2）
 - `uv run pytest` 覆盖：注册 → 建项目 → 建 2 角色 → 推 5 轮 → 统计。
+- M2 追加：上传素材 → 解析切片 → 索引完成 → 检索命中 → 角色台词引用设定。
 - `uv run alembic upgrade head` 必须可在空库执行成功。
 - 手工冒烟：登录、建项目、建角色、启动会话、连续推 3 轮，WebSocket 收到 `round_start/line/round_end`。
+- 检索相关改动必须验证：禁用切片后不再命中、索引失败不切换 active 版本。

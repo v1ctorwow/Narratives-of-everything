@@ -61,6 +61,51 @@ export interface Stats {
   completion_tokens: number
 }
 
+export interface Material {
+  id: number
+  project_id: number
+  title: string
+  category: string
+  source_type: string
+  parse_status: string
+  chunk_count: number
+  error_msg: string | null
+  created_at: string | null
+}
+
+export interface Chunk {
+  id: number
+  material_id: number
+  project_id: number
+  seq: number
+  content: string
+  token_count: number
+  category: string
+  importance: number
+  enabled: boolean
+  related_characters: number[]
+  index_version: number
+}
+
+export interface IndexJob {
+  id: number
+  index_version: number
+  status: string
+  total_chunks: number
+  error_msg: string | null
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface RetrievalHit {
+  chunk_id: number
+  material_id: number
+  category: string
+  content: string
+  importance: number
+  score: number
+}
+
 export interface WsEnvelope {
   v: number
   type: string

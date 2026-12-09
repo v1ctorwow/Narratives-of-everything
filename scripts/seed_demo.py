@@ -40,6 +40,17 @@ CHARACTERS = [
     },
 ]
 
+WORLD_TEXT = """# 北境设定
+
+北境铁律：雪夜不得点燃红色灯笼，违者会被巡夜人带走。
+
+势力分布：北境由三族共治，沈家掌刑律，白家掌药庐，裴氏行商往来各地。
+
+地理：破庙位于北境旧道尽头，供桌后有一条通往后山的小径。
+
+旧事：十年前沈家一夜覆灭，唯一留下的证据是一封带有香灰味的信。
+"""
+
 
 async def main() -> int:
     async with httpx.AsyncClient(timeout=20) as client:
@@ -80,6 +91,27 @@ async def main() -> int:
             await client.post(
                 f"{API}/characters",
                 json={"project_id": project["id"], **persona},
+                headers=headers,
+            )
+
+        materials = (
+            await client.get(f"{API}/materials?project_id={project['id']}", headers=headers)
+        ).json()["data"]
+        if not materials:
+            await client.post(
+                f"{API}/materials",
+                data={
+                    "project_id": str(project["id"]),
+                    "title": "北境设定",
+                    "category": "势力",
+                },
+                files={
+                    "file": (
+                        "beijing_setting.md",
+                        WORLD_TEXT.encode("utf-8"),
+                        "text/markdown",
+                    )
+                },
                 headers=headers,
             )
 
