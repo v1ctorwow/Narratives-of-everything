@@ -54,8 +54,13 @@ docker-compose.yml```
 
 ```powershell
 uv sync --all-groups
+# 先迁移数据库（必须，缺列会导致推演报“内部错误”）
+uv run alembic -c backend/alembic.ini upgrade head
 uv run uvicorn app.main:app --app-dir backend --reload --port 8000
 ```
+
+SQLite 路径是相对**启动目录**的：上面的命令请在仓库根目录执行，数据库落在 `data/narratives.db`；
+若在 `backend/` 目录启动，则使用 `backend/data/narratives.db`，两者互不影响。
 
 另开终端启动前端：
 
@@ -76,7 +81,7 @@ uv run python scripts/seed_demo.py
 
 ## 接入云端 Qwen 与 Embedding
 
-复制 `.env.example` 为 `.env`，填入 DashScope Key：
+复制 `.env.example` 为 `.env`（仓库根目录，已被 `.gitignore` 忽略），填入 DashScope Key：
 
 ```
 LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
@@ -84,6 +89,9 @@ LLM_API_KEY=sk-xxxx
 LLM_MODEL=qwen-plus
 EMBEDDING_MODEL=text-embedding-v3
 ```
+
+Key 也可以直接放环境变量，`LLM_API_KEY` 与 `DASHSCOPE_API_KEY` 两种变量名都支持。
+配置生效后 `GET /health` 的 `llm` 字段应返回 `qwen-plus`（而不是 `fake`）。
 
 本地 Ollama 14B 硬件不支持，项目统一走云端 Qwen；也可把 `LLM_BASE_URL` 指向任意 OpenAI 兼容端点（vLLM 等）。未配置 Key 时 Embedding 使用本地哈希向量，检索链路仍可跑通。
 

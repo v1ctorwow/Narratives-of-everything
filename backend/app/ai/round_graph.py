@@ -219,16 +219,26 @@ async def retrieve_node(state: RoundState) -> dict[str, Any]:
             character = chars.get(char_id)
             if character is None:
                 continue
-            contexts[char_id] = await retrieval_service.build_character_context(
-                db,
-                project_id=state["project_id"],
-                session_id=state["session_id"],
-                branch_id=state["branch_id"],
-                round_no=state["round"],
-                scene=state.get("scene", ""),
-                plan_goal=state.get("plan", {}).get("goal", ""),
-                character=character,
-            )
+            try:
+                contexts[char_id] = await retrieval_service.build_character_context(
+                    db,
+                    project_id=state["project_id"],
+                    session_id=state["session_id"],
+                    branch_id=state["branch_id"],
+                    round_no=state["round"],
+                    scene=state.get("scene", ""),
+                    plan_goal=state.get("plan", {}).get("goal", ""),
+                    character=character,
+                )
+            except Exception as exc:  # 单角色检索失败不影响整轮
+                logger.warning("检索失败，跳过该角色上下文: %s", exc)
+                contexts[char_id] = {
+                    "world": [],
+                    "memory": [],
+                    "history": [],
+                    "top_score": 0,
+                    "latency_ms": 0,
+                }
         await db.commit()
     if contexts:
         total_latency = sum(item.get("latency_ms", 0) for item in contexts.values())

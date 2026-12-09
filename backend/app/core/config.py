@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,7 +26,11 @@ class Settings(BaseSettings):
     # 模型推理：默认接云端 Qwen（DashScope OpenAI 兼容模式）
     # 本地 Ollama 14B 硬件不支持，统一走云端；未配置 API Key 时自动降级为 Fake 模型
     llm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    llm_api_key: str = ""
+    # 同时接受 LLM_API_KEY 与 DASHSCOPE_API_KEY（OpenAI 兼容端点的 Key）
+    llm_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("LLM_API_KEY", "DASHSCOPE_API_KEY"),
+    )
     llm_model: str = "qwen-plus"
     llm_timeout_seconds: int = 30
     llm_temperature: float = 0.8

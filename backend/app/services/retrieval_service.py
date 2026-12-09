@@ -52,11 +52,15 @@ async def retrieve_world(
     if project is None or project.active_index_version <= 0:
         return []
 
-    embeddings = await get_embedder().embed([query])
-    query_vector = embeddings[0]
-    hits = await get_vector_store().search(
-        db, project_id, project.active_index_version, query_vector, max(top_k * 2, top_k)
-    )
+    try:
+        embeddings = await get_embedder().embed([query])
+        query_vector = embeddings[0]
+        hits = await get_vector_store().search(
+            db, project_id, project.active_index_version, query_vector, max(top_k * 2, top_k)
+        )
+    except Exception as exc:  # 检索不可用时降级为无 RAG，不阻断推演
+        logger.warning("检索不可用，降级为无 RAG: %s", exc)
+        return []
     if not hits:
         return []
 
