@@ -166,7 +166,8 @@ async def _run_session(
     try:
         if resume:
             snapshot = await session_graph.aget_state(config)
-            has_checkpoint = bool(snapshot.values)
+            # 只有存在待恢复的 interrupt 才能 resume；否则按当前进度重新起一轮
+            has_checkpoint = bool(snapshot.interrupts)
         else:
             has_checkpoint = False
 
@@ -211,7 +212,7 @@ async def next_round(db: AsyncSession, user: User, session_id: int, branch_id: i
         raise ApiError(30001, "已达到最大轮次")
 
     task_key = f"round:{branch.id}:{current_round + 1}"
-    if tasks.is_running(task_key):
+    if tasks.is_branch_running(branch.id) or tasks.is_running(task_key):
         raise ApiError(30004)
 
     if session.status == "paused":

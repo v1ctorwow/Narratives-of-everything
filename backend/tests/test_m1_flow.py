@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 from httpx import AsyncClient
 
 
@@ -18,8 +20,8 @@ def _auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-async def _bootstrap(client: AsyncClient) -> tuple[str, int, list[int]]:
-    token = await _register_and_login(client)
+async def _bootstrap(client: AsyncClient, username: str = "author") -> tuple[str, int, list[int]]:
+    token = await _register_and_login(client, username)
     project = (
         await client.post(
             "/api/v1/projects",
@@ -112,6 +114,40 @@ async def test_full_m1_round_flow(client: AsyncClient):
     )
     assert resp.status_code == 409
     assert resp.json()["code"] == 30001
+
+
+async def test_next_round_blocked_while_previous_round_running(client, monkeypatch):
+    """上一轮还在跑时点“下一轮”必须被拒绝，避免并发 resume 把编排卡住。"""
+    token, project_id, char_ids = await _bootstrap(client, "concurrency")
+    session = (
+        await client.post(
+            "/api/v1/sessions",
+            json={
+                "project_id": project_id,
+                "name": "并发保护",
+                "mode": "manual",
+                "max_rounds": 5,
+                "initial_scene": "破庙",
+                "character_ids": char_ids,
+            },
+            headers=_auth(token),
+        )
+    ).json()["data"]
+    branch_id = (
+        await client.post(f"/api/v1/sessions/{session['id']}/start", headers=_auth(token))
+    ).json()["data"]["branch_id"]
+
+    from app.services import tasks as task_module
+
+    pending = asyncio.get_running_loop().create_future()
+    monkeypatch.setitem(task_module._tasks, f"round:{branch_id}:1", pending)
+    resp = await client.post(
+        f"/api/v1/sessions/{session['id']}/next_round",
+        json={"branch_id": branch_id},
+        headers=_auth(token),
+    )
+    assert resp.status_code == 429, resp.text
+    assert resp.json()["code"] == 30004
 
 
 async def test_auth_and_permission_guards(client: AsyncClient):

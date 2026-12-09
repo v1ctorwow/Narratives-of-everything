@@ -29,6 +29,12 @@ def is_running(key: str) -> bool:
     return task is not None and not task.done()
 
 
+def is_branch_running(branch_id: int) -> bool:
+    """分支下任意一轮仍在执行。轮次键按 round 递增，单看当前键挡不住提前点击。"""
+    prefix = f"round:{branch_id}:"
+    return any(key.startswith(prefix) and not task.done() for key, task in _tasks.items())
+
+
 async def run_task(key: str, factory: Callable[[], Awaitable[None]]) -> None:
     """同一幂等键串行执行，防止并发重复推进同一轮。"""
     async with _lock_for(key):
