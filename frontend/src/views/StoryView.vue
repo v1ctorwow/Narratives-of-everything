@@ -57,6 +57,7 @@
             :key="char.id"
             class="char"
             :class="`c${(index % 3) + 1}`"
+            @click="openCharacter(char)"
           >
             <div class="avatar">{{ char.name.slice(0, 1) }}</div>
             <div>
@@ -179,6 +180,7 @@
             <span class="meta">{{ branch.is_main ? 'MAIN' : 'BRANCH' }}</span>
           </div>
           <div v-if="store.branches.length === 0" class="footnote">启动推演后自动创建主线分支。</div>
+          <button class="tree-btn" type="button" @click="openTree">查看剧情树 →</button>
 
           <div class="section-label">
             <span>本轮统计</span><span>第 {{ store.lastRound }} 轮</span>
@@ -250,6 +252,121 @@
       </aside>
     </main>
 
+    <el-drawer
+      v-model="characterVisible"
+      :title="selectedChar ? `${selectedChar.name} · 角色面板` : '角色面板'"
+      size="480px"
+    >
+      <div v-if="selectedChar" class="char-panel">
+        <div class="char-panel-head">
+          <div class="avatar">{{ selectedChar.name.slice(0, 1) }}</div>
+          <div>
+            <div class="char-name">{{ selectedChar.name }}</div>
+            <div class="char-meta">
+              {{ selectedChar.faction || '未属阵营' }} · 人设 v{{ selectedChar.version }}
+            </div>
+          </div>
+        </div>
+
+        <el-tabs v-model="charTab">
+          <el-tab-pane label="人设" name="persona">
+            <label class="field-label">姓名</label>
+            <el-input v-model="personaForm.name" maxlength="64" />
+            <label class="field-label">性格</label>
+            <el-input v-model="personaForm.personality" type="textarea" :rows="2" />
+            <label class="field-label">背景</label>
+            <el-input v-model="personaForm.background" type="textarea" :rows="3" />
+            <label class="field-label">目标动机</label>
+            <el-input v-model="personaForm.goal" type="textarea" :rows="2" />
+            <label class="field-label">语言风格</label>
+            <el-input v-model="personaForm.speech_style" />
+            <label class="field-label">阵营</label>
+            <el-input v-model="personaForm.faction" />
+            <button class="btn-solid panel-save" :disabled="savingPersona" @click="savePersona">
+              {{ savingPersona ? '保存中…' : '保存并生成新版本' }}
+            </button>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`记忆 ${memories.length}`" name="memory">
+            <div v-for="memory in memories" :key="memory.id" class="memory-item">
+              <div class="memory-top">
+                <span class="pill">{{ memory.memory_type === 'short' ? '短期' : '长期' }}</span>
+                <span class="memory-importance">重要度 {{ memory.importance }}</span>
+                <button type="button" @click="openMemory(memory)">修正</button>
+              </div>
+              <div class="memory-content">{{ memory.content }}</div>
+            </div>
+            <div v-if="memories.length === 0" class="footnote">当前分支暂无记忆。</div>
+          </el-tab-pane>
+
+          <el-tab-pane :label="`关系 ${charRelations.length}`" name="relation">
+            <div v-for="relation in charRelations" :key="relation.id" class="relation-item">
+              <div class="relation-head">
+                <span>对 {{ relation.to_name }}</span>
+                <span>第 {{ relation.updated_round }} 轮更新</span>
+              </div>
+              <div class="metric">
+                <span>好感</span>
+                <div class="bar"><i :style="{ width: `${relation.affinity}%` }"></i></div>
+                <b>{{ relation.affinity }}</b>
+              </div>
+              <div class="metric">
+                <span>信任</span>
+                <div class="bar"><i :style="{ width: `${relation.trust}%` }"></i></div>
+                <b>{{ relation.trust }}</b>
+              </div>
+              <div class="metric">
+                <span>畏惧</span>
+                <div class="bar"><i :style="{ width: `${relation.fear}%` }"></i></div>
+                <b>{{ relation.fear }}</b>
+              </div>
+            </div>
+            <div v-if="charRelations.length === 0" class="footnote">当前分支暂无关系数据。</div>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </el-drawer>
+
+    <el-drawer v-model="treeVisible" title="剧情树" size="76%" @opened="renderTree">
+      <div class="tree-toolbar">
+        <span class="footnote">
+          共 {{ treeData?.branches.length ?? 0 }} 条分支 /
+          {{ treeData?.nodes.length ?? 0 }} 个节点 · 超过 300 节点仅渲染主干与当前分支
+        </span>
+        <el-select
+          v-model="treeFocus"
+          clearable
+          placeholder="聚焦分支"
+          size="small"
+          style="width: 200px"
+          @change="renderTree"
+        >
+          <el-option
+            v-for="branch in treeData?.branches ?? []"
+            :key="branch.id"
+            :label="`${branch.name}（${branch.node_count}）`"
+            :value="branch.id"
+          />
+        </el-select>
+      </div>
+      <div ref="treeRef" class="tree-canvas"></div>
+    </el-drawer>
+
+    <el-dialog v-model="memoryVisible" title="修正记忆" width="520px">
+      <el-form label-position="top">
+        <el-form-item label="记忆内容">
+          <el-input v-model="memoryForm.content" type="textarea" :rows="5" />
+        </el-form-item>
+        <el-form-item label="重要度">
+          <el-input-number v-model="memoryForm.importance" :min="1" :max="5" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="memoryVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingMemory" @click="saveMemory">保存</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="charDialogVisible" title="新增角色" width="460px">
       <el-form label-position="top">
         <el-form-item label="姓名">
@@ -299,11 +416,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as echarts from 'echarts'
 import { characterApi, projectApi, sessionApi } from '@/api'
-import type { Character, Project, Session, StoryNode } from '@/types'
+import type {
+  Character,
+  MemoryItem,
+  Project,
+  Relation,
+  Session,
+  StoryGraph,
+  StoryNode,
+} from '@/types'
 import { useStoryStore } from '@/stores/story'
 
 const route = useRoute()
@@ -324,6 +450,35 @@ const interveneMode = ref<'god' | 'command'>('god')
 const interveneTarget = ref<number | null>(null)
 const interveneText = ref('')
 const intervening = ref(false)
+
+const characterVisible = ref(false)
+const selectedChar = ref<Character | null>(null)
+const charTab = ref('persona')
+const personaForm = ref({
+  name: '',
+  personality: '',
+  background: '',
+  goal: '',
+  speech_style: '',
+  faction: '',
+})
+const memories = ref<MemoryItem[]>([])
+const relations = ref<Relation[]>([])
+const savingPersona = ref(false)
+const memoryVisible = ref(false)
+const savingMemory = ref(false)
+const memoryForm = ref({ id: 0, content: '', importance: 3 })
+
+const treeVisible = ref(false)
+const treeRef = ref<HTMLDivElement | null>(null)
+const treeFocus = ref<number | null>(null)
+const treeData = ref<StoryGraph | null>(null)
+let treeChart: echarts.ECharts | null = null
+let visibleGraphNodes: StoryGraph['nodes'] = []
+
+const charRelations = computed(() =>
+  relations.value.filter((item) => item.from_char_id === selectedChar.value?.id),
+)
 const form = ref({
   name: '新推演',
   initial_scene: '无名客栈',
@@ -557,6 +712,209 @@ async function forkHere(node: StoryNode) {
   }
 }
 
+async function openCharacter(character: Character) {
+  selectedChar.value = character
+  charTab.value = 'persona'
+  personaForm.value = {
+    name: character.name,
+    personality: character.personality || '',
+    background: character.background || '',
+    goal: character.goal || '',
+    speech_style: character.speech_style || '',
+    faction: character.faction || '',
+  }
+  memories.value = []
+  relations.value = []
+  characterVisible.value = true
+  if (!store.session || !store.branchId) return
+  try {
+    const [memoryList, relationList] = await Promise.all([
+      characterApi.memories(character.id, store.branchId),
+      sessionApi.relations(store.session.id, store.branchId),
+    ])
+    memories.value = memoryList
+    relations.value = relationList
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  }
+}
+
+async function savePersona() {
+  if (!selectedChar.value) return
+  savingPersona.value = true
+  try {
+    const updated = await characterApi.update(selectedChar.value.id, { ...personaForm.value })
+    const index = characters.value.findIndex((item) => item.id === updated.id)
+    if (index >= 0) characters.value[index] = updated
+    selectedChar.value = updated
+    ElMessage.success(`已保存，当前人设 v${updated.version}`)
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  } finally {
+    savingPersona.value = false
+  }
+}
+
+function openMemory(memory: MemoryItem) {
+  memoryForm.value = {
+    id: memory.id,
+    content: memory.content,
+    importance: memory.importance,
+  }
+  memoryVisible.value = true
+}
+
+async function saveMemory() {
+  if (!selectedChar.value || !store.branchId) return
+  if (!memoryForm.value.content.trim()) {
+    ElMessage.warning('记忆内容不能为空')
+    return
+  }
+  savingMemory.value = true
+  try {
+    await characterApi.updateMemory(selectedChar.value.id, memoryForm.value.id, {
+      content: memoryForm.value.content,
+      importance: memoryForm.value.importance,
+    })
+    memories.value = await characterApi.memories(selectedChar.value.id, store.branchId)
+    memoryVisible.value = false
+    ElMessage.success('记忆已修正')
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  } finally {
+    savingMemory.value = false
+  }
+}
+
+async function openTree() {
+  if (!store.session) {
+    ElMessage.warning('请先创建会话')
+    return
+  }
+  treeVisible.value = true
+  treeFocus.value = null
+  try {
+    treeData.value = await sessionApi.graph(store.session.id)
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+    return
+  }
+  await nextTick()
+  renderTree()
+}
+
+function renderTree() {
+  if (!treeVisible.value || !treeRef.value || !treeData.value) return
+  const all = treeData.value
+  const visibleBranchIds = new Set<number>()
+  if (treeFocus.value) {
+    visibleBranchIds.add(treeFocus.value)
+  } else if (all.nodes.length > 300) {
+    for (const branch of all.branches) {
+      if (branch.is_main || branch.id === store.branchId) visibleBranchIds.add(branch.id)
+    }
+  } else {
+    for (const branch of all.branches) visibleBranchIds.add(branch.id)
+  }
+
+  const branches = all.branches.filter((branch) => visibleBranchIds.has(branch.id))
+  const nodes = all.nodes.filter((node) => visibleBranchIds.has(node.branch_id))
+  visibleGraphNodes = nodes
+  const ordered = [...nodes].sort(
+    (a, b) => a.branch_id - b.branch_id || a.round - b.round || a.seq - b.seq,
+  )
+  const idSet = new Set(nodes.map((node) => node.id))
+  const previous = new Map<number, number>()
+  const links: { source: string; target: string }[] = []
+  for (const node of ordered) {
+    const sourceId =
+      node.parent_node_id && idSet.has(node.parent_node_id)
+        ? node.parent_node_id
+        : previous.get(node.branch_id)
+    if (sourceId) links.push({ source: `n${sourceId}`, target: `n${node.id}` })
+    previous.set(node.branch_id, node.id)
+  }
+
+  const categoryIndex = new Map(branches.map((branch, index) => [branch.id, index]))
+  const chartNodes = ordered.map((node) => ({
+    id: `n${node.id}`,
+    name: `第${node.round}轮`,
+    category: categoryIndex.get(node.branch_id) ?? 0,
+    symbolSize: node.node_type === 'intervention' ? 16 : node.node_type === 'narration' ? 8 : 11,
+    itemStyle: {
+      borderColor: node.branch_id === store.branchId ? '#8c3f2b' : '#fbf7ee',
+      borderWidth: node.branch_id === store.branchId ? 2 : 1,
+    },
+    label: { show: node.node_type === 'intervention' },
+    meta: node,
+  }))
+
+  if (!treeChart) treeChart = echarts.init(treeRef.value)
+  treeChart.setOption(
+    {
+      backgroundColor: 'transparent',
+      tooltip: {
+        backgroundColor: '#fbf7ee',
+        borderColor: '#ded3c0',
+        textStyle: { color: '#2f2a23', fontSize: 12 },
+        formatter: (params: any) => {
+          const node = params.data?.meta
+          if (!node) return ''
+          return `<b>第 ${node.round} 轮 · ${node.node_type}</b><br/>${
+            node.speaker_name || '旁白'
+          }：${node.content}`
+        },
+      },
+      legend: {
+        bottom: 0,
+        data: branches.map((branch) => branch.name),
+        textStyle: { color: '#6f6557', fontSize: 11 },
+      },
+      series: [
+        {
+          type: 'graph',
+          layout: 'force',
+          roam: true,
+          draggable: true,
+          categories: branches.map((branch) => ({ name: branch.name })),
+          data: chartNodes,
+          links,
+          force: { repulsion: 70, edgeLength: [18, 55], gravity: 0.08 },
+          lineStyle: { color: '#cbbfa9', width: 1, curveness: 0.08 },
+          emphasis: { focus: 'adjacency' },
+          label: { position: 'right', color: '#8a7a60', fontSize: 10 },
+        },
+      ],
+    },
+    true,
+  )
+  treeChart.off('click')
+  treeChart.on('click', (params) => {
+    if (params.dataType !== 'node') return
+    const rawId = String((params.data as { id?: string }).id || '')
+    if (!rawId.startsWith('n')) return
+    const nodeId = Number(rawId.slice(1))
+    const target = visibleGraphNodes.find((item) => item.id === nodeId)
+    if (target) void switchToBranch(target.branch_id)
+  })
+  treeChart.resize()
+}
+
+async function switchToBranch(branchId: number) {
+  treeVisible.value = false
+  if (branchId === store.branchId) return
+  try {
+    await store.switchBranch(branchId)
+    ElMessage.success('已切换到对应分支')
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  }
+}
+
+function handleResize() {
+  treeChart?.resize()
+}
+
 function back() {
   void router.push({ name: 'projects' })
 }
@@ -565,7 +923,15 @@ function goWorld() {
   void router.push({ name: 'world', params: { projectId } })
 }
 
+watch(
+  () => store.branchId,
+  () => {
+    if (treeVisible.value) renderTree()
+  },
+)
+
 onMounted(async () => {
+  window.addEventListener('resize', handleResize)
   try {
     await loadBase()
   } catch (error) {
@@ -573,5 +939,10 @@ onMounted(async () => {
   }
 })
 
-onBeforeUnmount(() => store.dispose())
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  treeChart?.dispose()
+  treeChart = null
+  store.dispose()
+})
 </script>

@@ -88,7 +88,6 @@ class CharacterOut(BaseModel):
     catchphrases: list[str] = Field(default_factory=list)
     version: int = 1
 
-
 # ---------- 会话 / 剧情 ----------
 class SessionIn(BaseModel):
     project_id: int
@@ -184,3 +183,8 @@ class ChunkUpdate(BaseModel):
     enabled: bool | None = None
     related_characters: list[int] | None = None
     category: str | None = None
+
+
+class MemoryUpdate(BaseModel):
+    content: str | None = Field(default=None, min_length=1)
+    importance: int | None = Field(default=None, ge=1, le=5)

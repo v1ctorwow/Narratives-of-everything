@@ -6,12 +6,17 @@ M2 先用 MySQL 中最近剧情承载短期记忆；接 Redis List 时替换本�
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.db.models import Character, CharMemory, StoryNode
+from app.core.errors import ApiError
+from app.db.models import Character, CharMemory, StoryNode, User
+from app.repositories import character_repo, memory_repo
+from app.schemas import MemoryUpdate
+from app.services import project_service
 
 _TOKEN = re.compile(r"[\u4e00-\u9fff]|[A-Za-z0-9_]+")
 
@@ -113,3 +118,54 @@ async def related_history(
 
 def short_term_round_window() -> int:
     return settings.short_term_rounds
+
+
+def serialize_memory(memory: CharMemory) -> dict[str, Any]:
+    return {
+        "id": memory.id,
+        "character_id": memory.character_id,
+        "branch_id": memory.branch_id,
+        "source_node_id": memory.source_node_id,
+        "memory_type": memory.memory_type,
+        "content": memory.content,
+        "importance": memory.importance,
+        "weight": memory.weight,
+        "created_at": memory.created_at.isoformat() if memory.created_at else None,
+    }
+
+
+async def list_memories(
+    db: AsyncSession, user: User, character_id: int, branch_id: int
+) -> list[dict[str, Any]]:
+    character = await character_repo.get(db, character_id)
+    if character is None:
+        raise ApiError(20001, "角色不存在")
+    await project_service.ensure_access(db, user, character.project_id)
+    rows = await memory_repo.list_by_character_branch(db, character_id, branch_id)
+    return [serialize_memory(row) for row in rows]
+
+
+async def update_memory(
+    db: AsyncSession,
+    user: User,
+    memory_id: int,
+    payload: MemoryUpdate,
+    character_id: int | None = None,
+) -> dict[str, Any]:
+    memory = await memory_repo.get(db, memory_id)
+    if memory is None:
+        raise ApiError(20001, "记忆不存在")
+    if character_id is not None and memory.character_id != character_id:
+        raise ApiError(20001, "记忆不属于该角色")
+    character = await character_repo.get(db, memory.character_id)
+    if character is None:
+        raise ApiError(20001, "角色不存在")
+    await project_service.ensure_access(db, user, character.project_id, "editor")
+    data = payload.model_dump(exclude_unset=True)
+    if "content" in data:
+        memory.content = data["content"].strip()
+    if "importance" in data:
+        memory.importance = int(data["importance"])
+    await db.commit()
+    await db.refresh(memory)
+    return serialize_memory(memory)

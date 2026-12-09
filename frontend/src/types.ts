@@ -11,7 +11,9 @@ export interface Character {
   name: string
   is_active: boolean
   personality: string
+  background?: string
   goal: string
+  speech_style?: string
   faction: string
   version?: number
 }
@@ -47,6 +49,52 @@ export interface ForkResult {
   new_branch_id: number
   fork_node_id: number
   branch: Branch
+}
+
+export interface MemoryItem {
+  id: number
+  character_id: number
+  branch_id: number
+  source_node_id: number | null
+  memory_type: string
+  content: string
+  importance: number
+  weight: number
+  created_at: string | null
+}
+
+export interface Relation {
+  id: number
+  from_char_id: number
+  to_char_id: number
+  from_name: string
+  to_name: string
+  affinity: number
+  trust: number
+  fear: number
+  updated_round: number
+}
+
+export interface GraphBranch extends Branch {
+  node_count: number
+}
+
+export interface GraphNode {
+  id: number
+  branch_id: number
+  parent_node_id: number | null
+  round: number
+  seq: number
+  node_type: string
+  speaker_type: string
+  speaker_name: string | null
+  content: string
+  visibility: string
+}
+
+export interface StoryGraph {
+  branches: GraphBranch[]
+  nodes: GraphNode[]
 }
 
 export interface StoryNode {

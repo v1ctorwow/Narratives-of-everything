@@ -127,6 +127,27 @@ async def list_nodes(
     return list(result)
 
 
+async def list_all_nodes(db: AsyncSession, session_id: int, limit: int = 2000) -> list[StoryNode]:
+    result = await db.scalars(
+        select(StoryNode)
+        .where(StoryNode.session_id == session_id)
+        .order_by(StoryNode.id)
+        .limit(limit)
+    )
+    return list(result)
+
+
+async def branch_node_counts(db: AsyncSession, session_id: int) -> dict[int, int]:
+    rows = (
+        await db.execute(
+            select(StoryNode.branch_id, func.count())
+            .where(StoryNode.session_id == session_id)
+            .group_by(StoryNode.branch_id)
+        )
+    ).all()
+    return {int(branch_id): int(count) for branch_id, count in rows}
+
+
 async def add_node(db: AsyncSession, **fields: Any) -> StoryNode:
     node = StoryNode(**fields)
     db.add(node)

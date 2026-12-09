@@ -25,8 +25,7 @@ def serialize(char: Character, version: CharacterVersion | None) -> dict:
         "goal": version.goal if version else "",
         "speech_style": version.speech_style if version else "",
         "faction": version.faction if version else "",
-        "catchphrases": version.catchphrases if version else [],
-    }
+        "catchphrases": version.catchphrases if version else [],    }
 
 
 async def create_character(db: AsyncSession, user: User, payload: CharacterIn) -> dict:

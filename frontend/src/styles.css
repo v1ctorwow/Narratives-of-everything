@@ -300,6 +300,11 @@ a {
   gap: 10px;
   padding: 11px 0;
   border-bottom: 1px dashed #e6dccb;
+  cursor: pointer;
+}
+
+.char:hover .char-name {
+  color: var(--accent);
 }
 
 .char:last-child {
@@ -757,6 +762,175 @@ a {
   line-height: 1.8;
   letter-spacing: 0.5px;
   color: #a99c88;
+}
+
+.tree-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px;
+  border: 1px solid #c9b28c;
+  border-radius: 4px;
+  background: #f8efe0;
+  color: #6d5735;
+  font-size: 12px;
+  letter-spacing: 2px;
+  cursor: pointer;
+}
+
+.tree-btn:hover {
+  border-color: var(--gold);
+  background: #f3e6d2;
+}
+
+/* ---------- 角色面板 / 剧情树（M4） ---------- */
+.el-drawer {
+  background: var(--paper);
+}
+
+.el-drawer__header {
+  margin-bottom: 10px;
+  padding: 18px 20px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--serif);
+  letter-spacing: 3px;
+}
+
+.el-drawer__body {
+  padding: 16px 20px 24px;
+  overflow: auto;
+}
+
+.char-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px dashed #d5c8b1;
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+
+.char-panel-head .char-name {
+  font-size: 17px;
+}
+
+.panel-save {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.memory-item {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid #e8dcc8;
+  border-radius: 4px;
+  background: #fffdf7;
+}
+
+.memory-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.memory-top button {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid #ddcbaa;
+  border-radius: 3px;
+  background: transparent;
+  color: #8a6a34;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.memory-top button:hover {
+  border-color: var(--gold);
+  background: #fbf2df;
+}
+
+.memory-content {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.relation-item {
+  padding: 11px 12px;
+  margin-bottom: 9px;
+  border: 1px solid #e8dcc8;
+  border-radius: 4px;
+  background: #fffdf7;
+}
+
+.relation-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-family: var(--serif);
+  font-size: 13px;
+}
+
+.relation-head span:last-child {
+  font-family: var(--sans);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.metric b {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-2);
+}
+
+.metric .bar {
+  height: 5px;
+  border-radius: 3px;
+  background: #eee4d3;
+  overflow: hidden;
+}
+
+.metric .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c9a05a, #a9824c);
+}
+
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tree-toolbar .footnote {
+  margin-top: 0;
+}
+
+.tree-canvas {
+  width: 100%;
+  height: calc(100vh - 210px);
+  margin-top: 8px;
 }
 
 .error-tip {

@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_db
 from app.core.response import ok
 from app.db.models import User
-from app.schemas import CharacterIn, CharacterUpdate
-from app.services import character_service
+from app.schemas import CharacterIn, CharacterUpdate, MemoryUpdate
+from app.services import character_service, memory_service
 
 router = APIRouter(prefix="/characters", tags=["characters"])
 
@@ -56,3 +56,28 @@ async def list_versions(
     db: AsyncSession = Depends(get_db),
 ):
     return ok(await character_service.list_versions(db, user, character_id))
+
+
+@router.get("/{character_id}/memories")
+async def list_memories(
+    character_id: int,
+    branch_id: int = Query(...),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(await memory_service.list_memories(db, user, character_id, branch_id))
+
+
+@router.put("/{character_id}/memories/{memory_id}")
+async def update_memory(
+    character_id: int,
+    memory_id: int,
+    payload: MemoryUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await memory_service.update_memory(
+            db, user, memory_id, payload, character_id=character_id
+        )
+    )

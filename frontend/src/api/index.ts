@@ -4,13 +4,17 @@ import type {
   Character,
   Chunk,
   ForkResult,
+  GraphNode,
   IndexJob,
   InterveneResult,
   Material,
+  MemoryItem,
   Project,
+  Relation,
   RetrievalHit,
   Session,
   Stats,
+  StoryGraph,
   TreeData,
 } from '@/types'
 
@@ -43,6 +47,32 @@ export const characterApi = {
     goal?: string
     faction?: string
   }) => request<Character>('/characters', { method: 'POST', body: JSON.stringify(payload) }),
+  update: (
+    characterId: number,
+    payload: {
+      name?: string
+      personality?: string
+      background?: string
+      goal?: string
+      speech_style?: string
+      faction?: string
+    },
+  ) =>
+    request<Character>(`/characters/${characterId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  memories: (characterId: number, branchId: number) =>
+    request<MemoryItem[]>(`/characters/${characterId}/memories?branch_id=${branchId}`),
+  updateMemory: (
+    characterId: number,
+    memoryId: number,
+    payload: { content?: string; importance?: number },
+  ) =>
+    request<MemoryItem>(`/characters/${characterId}/memories/${memoryId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 }
 
 export const sessionApi = {  list: (projectId: number) => request<Session[]>(`/sessions?project_id=${projectId}`),
@@ -107,6 +137,9 @@ export const sessionApi = {  list: (projectId: number) => request<Session[]>(`/s
     }),
   stats: (sessionId: number, branchId?: number) =>
     request<Stats>(`/sessions/${sessionId}/stats${branchId ? `?branch_id=${branchId}` : ''}`),
+  relations: (sessionId: number, branchId: number) =>
+    request<Relation[]>(`/sessions/${sessionId}/relations?branch_id=${branchId}`),
+  graph: (sessionId: number) => request<StoryGraph>(`/sessions/${sessionId}/graph`),
 }
 
 export const worldApi = {

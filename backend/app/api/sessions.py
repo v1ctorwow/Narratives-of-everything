@@ -143,6 +143,25 @@ async def get_tree(
     return ok(await story_service.get_tree(db, user, session_id, branch_id))
 
 
+@router.get("/{session_id}/relations")
+async def get_relations(
+    session_id: int,
+    branch_id: int = Query(...),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(await story_service.get_relations(db, user, session_id, branch_id))
+
+
+@router.get("/{session_id}/graph")
+async def get_graph(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(await story_service.get_graph(db, user, session_id))
+
+
 @router.get("/{session_id}/stats")
 async def get_stats(
     session_id: int,

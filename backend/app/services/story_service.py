@@ -275,6 +275,68 @@ async def get_tree(
     }
 
 
+async def get_relations(
+    db: AsyncSession, user: User, session_id: int, branch_id: int
+) -> list[dict[str, Any]]:
+    session = await _get_session(db, user, session_id, "viewer")
+    await _get_branch(db, session, branch_id)
+    relations = await story_repo.list_relations(db, branch_id)
+    names = {
+        char.id: char.name
+        for char in (
+            await db.scalars(select(Character).where(Character.project_id == session.project_id))
+        ).all()
+    }
+    return [
+        {
+            "id": relation.id,
+            "from_char_id": relation.from_char_id,
+            "to_char_id": relation.to_char_id,
+            "from_name": names.get(relation.from_char_id, str(relation.from_char_id)),
+            "to_name": names.get(relation.to_char_id, str(relation.to_char_id)),
+            "affinity": relation.affinity,
+            "trust": relation.trust,
+            "fear": relation.fear,
+            "updated_round": relation.updated_round,
+        }
+        for relation in relations
+    ]
+
+
+async def get_graph(db: AsyncSession, user: User, session_id: int) -> dict[str, Any]:
+    session = await _get_session(db, user, session_id, "viewer")
+    branches = await story_repo.list_branches(db, session_id)
+    counts = await story_repo.branch_node_counts(db, session_id)
+    nodes = await story_repo.list_all_nodes(db, session_id)
+    names = {
+        char.id: char.name
+        for char in (
+            await db.scalars(select(Character).where(Character.project_id == session.project_id))
+        ).all()
+    }
+    return {
+        "branches": [
+            {**serialize_branch(branch), "node_count": counts.get(branch.id, 0)}
+            for branch in branches
+        ],
+        "nodes": [
+            {
+                "id": node.id,
+                "branch_id": node.branch_id,
+                "parent_node_id": node.parent_node_id,
+                "round": node.round,
+                "seq": node.seq,
+                "node_type": node.node_type,
+                "speaker_type": node.speaker_type,
+                "speaker_name": names.get(node.speaker_id or 0),
+                "content": node.content[:80],
+                "visibility": node.visibility,
+            }
+            for node in nodes
+        ],
+    }
+
+
 async def get_stats(
     db: AsyncSession, user: User, session_id: int, branch_id: int | None = None
 ) -> dict[str, Any]:
