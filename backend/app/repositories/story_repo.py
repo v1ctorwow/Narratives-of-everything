@@ -59,12 +59,14 @@ async def create_branch(
     session_id: int,
     name: str,
     is_main: bool,
+    scene: str = "",
     parent_branch_id: int | None = None,
     fork_node_id: int | None = None,
 ) -> StoryBranch:
     branch = StoryBranch(
         session_id=session_id,
         name=name,
+        scene=scene,
         is_main=is_main,
         parent_branch_id=parent_branch_id,
         fork_node_id=fork_node_id,
@@ -130,6 +132,125 @@ async def add_node(db: AsyncSession, **fields: Any) -> StoryNode:
     db.add(node)
     await db.flush()
     return node
+
+
+async def get_node(db: AsyncSession, node_id: int) -> StoryNode | None:
+    return await db.get(StoryNode, node_id)
+
+
+async def last_node(db: AsyncSession, branch_id: int) -> StoryNode | None:
+    node = await db.scalar(
+        select(StoryNode)
+        .where(StoryNode.branch_id == branch_id)
+        .order_by(StoryNode.round.desc(), StoryNode.seq.desc())
+        .limit(1)
+    )
+    return node
+
+
+async def max_seq(db: AsyncSession, branch_id: int, round_no: int) -> int:
+    value = await db.scalar(
+        select(func.max(StoryNode.seq)).where(
+            StoryNode.branch_id == branch_id, StoryNode.round == round_no
+        )
+    )
+    return int(value or 0)
+
+
+async def latest_intervention(
+    db: AsyncSession, branch_id: int, round_no: int | None = None, mode: str | None = None
+) -> StoryNode | None:
+    filters = [StoryNode.branch_id == branch_id, StoryNode.node_type == "intervention"]
+    if round_no is not None:
+        filters.append(StoryNode.round == round_no)
+    nodes = (
+        await db.scalars(
+            select(StoryNode).where(*filters).order_by(StoryNode.id.desc()).limit(20)
+        )
+    ).all()
+    for node in nodes:
+        if mode is None or (node.payload or {}).get("mode") == mode:
+            return node
+    return None
+
+
+async def clone_branch_nodes(
+    db: AsyncSession,
+    source_branch_id: int,
+    target_branch_id: int,
+    session_id: int,
+    upto_node: StoryNode | None = None,
+) -> int:
+    """把源分支截至指定节点的历史复制到新分支，返回复制条数。"""
+    filters = [StoryNode.branch_id == source_branch_id]
+    nodes = (
+        await db.scalars(select(StoryNode).where(*filters).order_by(StoryNode.id))
+    ).all()
+    if upto_node is not None:
+        nodes = [
+            node
+            for node in nodes
+            if (node.round, node.seq) <= (upto_node.round, upto_node.seq)
+        ]
+
+    id_map: dict[int, int] = {}
+    for node in nodes:
+        copied = StoryNode(
+            session_id=session_id,
+            branch_id=target_branch_id,
+            parent_node_id=id_map.get(node.parent_node_id) if node.parent_node_id else None,
+            round=node.round,
+            seq=node.seq,
+            node_type=node.node_type,
+            speaker_type=node.speaker_type,
+            speaker_id=node.speaker_id,
+            content=node.content,
+            payload=node.payload or {},
+            visibility=node.visibility,
+        )
+        db.add(copied)
+        await db.flush()
+        id_map[node.id] = copied.id
+    return len(nodes)
+
+
+async def clone_relations(
+    db: AsyncSession, source_branch_id: int, target_branch_id: int, session_id: int
+) -> int:
+    relations = (
+        await db.scalars(
+            select(CharacterRelation).where(CharacterRelation.branch_id == source_branch_id)
+        )
+    ).all()
+    for relation in relations:
+        db.add(
+            CharacterRelation(
+                session_id=session_id,
+                branch_id=target_branch_id,
+                from_char_id=relation.from_char_id,
+                to_char_id=relation.to_char_id,
+                affinity=relation.affinity,
+                trust=relation.trust,
+                fear=relation.fear,
+                updated_round=relation.updated_round,
+            )
+        )
+    await db.flush()
+    return len(relations)
+
+
+async def update_branch(
+    db: AsyncSession,
+    branch: StoryBranch,
+    name: str | None = None,
+    is_main: bool | None = None,
+) -> StoryBranch:
+    if name is not None:
+        branch.name = name
+    if is_main is not None:
+        branch.is_main = is_main
+    await db.flush()
+    return branch
 
 
 async def init_relations(

@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_db
 from app.core.response import ok
 from app.db.models import User
-from app.schemas import BranchActionIn, RoundIn, SessionIn
-from app.services import story_service
+from app.schemas import BranchActionIn, BranchUpdate, ForkIn, InterveneIn, RoundIn, SessionIn
+from app.services import intervention_service, story_service
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -95,6 +95,42 @@ async def list_branches(
     db: AsyncSession = Depends(get_db),
 ):
     return ok(await story_service.list_branches(db, user, session_id))
+
+
+@router.post("/{session_id}/intervene")
+async def intervene(
+    session_id: int,
+    payload: InterveneIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(await intervention_service.intervene(db, user, session_id, payload))
+
+
+@router.post("/{session_id}/branches/{branch_id}/fork")
+async def fork_branch(
+    session_id: int,
+    branch_id: int,
+    payload: ForkIn,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await intervention_service.fork_at_node(db, user, session_id, branch_id, payload)
+    )
+
+
+@router.put("/{session_id}/branches/{branch_id}")
+async def update_branch(
+    session_id: int,
+    branch_id: int,
+    payload: BranchUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return ok(
+        await intervention_service.update_branch(db, user, session_id, branch_id, payload)
+    )
 
 
 @router.get("/{session_id}/tree")

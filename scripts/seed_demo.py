@@ -115,6 +115,34 @@ async def main() -> int:
                 headers=headers,
             )
 
+        sessions = (
+            await client.get(f"{API}/sessions?project_id={project['id']}", headers=headers)
+        ).json()["data"]
+        if not sessions:
+            char_ids = [
+                item["id"]
+                for item in (
+                    await client.get(
+                        f"{API}/characters?project_id={project['id']}", headers=headers
+                    )
+                ).json()["data"]
+            ]
+            session = (
+                await client.post(
+                    f"{API}/sessions",
+                    json={
+                        "project_id": project["id"],
+                        "name": "破庙夜话",
+                        "mode": "manual",
+                        "max_rounds": 20,
+                        "initial_scene": "破庙",
+                        "character_ids": char_ids,
+                    },
+                    headers=headers,
+                )
+            ).json()["data"]
+            await client.post(f"{API}/sessions/{session['id']}/start", headers=headers)
+
         print(f"演示数据就绪：project_id={project['id']}，账号 webtest / webtest123")
         return 0
 

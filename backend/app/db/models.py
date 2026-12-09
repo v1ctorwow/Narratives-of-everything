@@ -109,6 +109,7 @@ class StoryBranch(Base):
     parent_branch_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fork_node_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     name: Mapped[str] = mapped_column(String(64), default="主线")
+    scene: Mapped[str] = mapped_column(String(128), default="")
     is_main: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 

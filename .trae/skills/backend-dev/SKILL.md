@@ -19,6 +19,8 @@ description: 万象叙事后端开发规范。修改 backend/app 时使用，覆
 - 所有异步任务必须可重入：键格式 `round:{branch_id}:{round}`、`parse:{material_id}`、`index:project:{project_id}`。
 - 索引必须先构建新版本、成功后再切 `project.active_index_version`；检索只读 active 版本。
 - 检索不可用时降级为“仅最近剧情”，不得阻断推演；每次检索写 `retrieval_log`。
+- 干预必须落 `intervention` 节点；派生分支要复制历史节点与关系，原分支只读不改。
+- 场景存在 `story_branch.scene`，禁止把干预场景写回全局 session.settings。
 
 ## 自检命令
 ```powershell

@@ -2,7 +2,7 @@
 
 基于 FastAPI + LangGraph + Vue3 的互动叙事生成平台。用户上传世界观与角色设定，多个角色 Agent 自主对话、决策、推进剧情，用户在回路中干预，最终演化出无固定脚本的故事线。
 
-当前版本：**M0–M2（工程骨架 + 单轮闭环 + RAG 与短期记忆）**。
+当前版本：**M0–M3（工程骨架 + 单轮闭环 + RAG 与短期记忆 + 分支与干预）**。
 
 ## 已实现
 
@@ -17,9 +17,12 @@
 - **世界观知识库（M2）**：TXT / MD / PDF / DOCX 上传解析、按标题/段落切片（200–500 token，20% 重叠）、切片预览/编辑/禁用、异步索引与版本切换
 - **分层检索（M2）**：世界观 top-k + 角色短期/长期记忆 + 相关剧情，注入导演/角色 Prompt，记录检索命中日志
 - **向量存储双模式（M2）**：默认本地 `chunk_vector` 表，配置 `QDRANT_URL` 后切 Qdrant；Embedding 默认离线哈希，配置模型 Key 后走云端 embeddings
-- Vue3 前端：登录、项目列表、推演三栏主界面、世界观素材页（上传 / 状态 / 切片 / 检索自测）
+- **分支与干预（M3）**：上帝模式解析为导演指令、指令模式注入目标角色私有上下文；干预落 `intervention` 节点并从当前节点派生新分支，原线保留
+- **节点回溯（M3）**：从任意历史节点克隆分支（含节点与关系），分支支持重命名、切换主干
+- **分支级场景（M3）**：场景随分支隔离，干预切换场景不会影响原分支
+- Vue3 前端：登录、项目列表、推演三栏主界面、世界观素材页、干预/回溯/分支切换
 
-未实现（M3+）：分支干预、长期记忆摘要、导出与分享、多实例 WS 广播。
+未实现（M4+）：完整剧情树可视化、长期记忆摘要、导出与分享、多实例 WS 广播。
 
 ## 目录结构
 
@@ -114,7 +117,9 @@ docker compose up -d --build
 | 角色 | `GET/POST /api/v1/characters`、`PUT /characters/{id}`、`GET /characters/{id}/versions` |
 | 会话 | `POST /api/v1/sessions`、`GET /sessions?project_id=` |
 | 推演 | `POST /sessions/{id}/start`、`/next_round`、`/pause`、`/stop` |
-| 树/统计 | `GET /sessions/{id}/branches`、`/tree`、`/stats` |
+| 干预 | `POST /sessions/{id}/intervene`（god / command，派生新分支） |
+| 分支 | `GET /sessions/{id}/branches`、`PUT /branches/{id}`、`POST /branches/{id}/fork` |
+| 树/统计 | `GET /sessions/{id}/tree`、`/stats` |
 | 素材 | `POST/GET /api/v1/materials`、`DELETE /materials/{id}`、`POST /materials/{id}/reparse` |
 | 切片 | `GET /chunks?material_id=`、`PUT /chunks/{id}` |
 | 索引 | `POST/GET /api/v1/projects/{id}/index_jobs` |
@@ -127,7 +132,7 @@ docker compose up -d --build
 ## 分支策略
 
 - `master`：受保护主分支，只接受通过门禁的合并
-- `feat/*`：功能开发；M0–M1 在 `feat/m0-m1-foundation`，界面主题在 `feat/ui-templates`，M2 在 `feat/m2-rag-memory`
+- `feat/*`：功能开发；M0–M1 在 `feat/m0-m1-foundation`，界面主题在 `feat/ui-templates`，M2 在 `feat/m2-rag-memory`，M3 在 `feat/m3-branch-intervention`
 - `fix/*`：缺陷修复
 
 提交信息：`type(scope): subject`，例 `feat(story): add round graph`。
@@ -141,10 +146,10 @@ docker compose up -d --build
 - `.trae/skills/backend-dev`、`frontend-dev`：开发规范
 - `.trae/commands/`：`/dev-api`、`/test`、`/migrate`
 
-## 已知限制（M2）
+## 已知限制（M3）
 
 - Checkpoint 使用进程内 `InMemorySaver`；重启后从 MySQL 当前轮次重建，可继续推演
 - 异步任务为进程内 asyncio，多实例部署需切换 ARQ + Redis Pub/Sub
 - 短期记忆当前由 MySQL 最近剧情承载；接 Redis List 时替换 `memory_service` 读取实现
 - 离线 Embedding 为词面哈希，语义检索能力有限；配置模型 Key 后自动走云端 embeddings
-- 长期记忆摘要、干预分支、导出分享为 M3/M5 范围
+- 回溯按“截至该节点”复制剧情与关系；更细的历史关系快照、长期记忆摘要、导出分享为后续阶段

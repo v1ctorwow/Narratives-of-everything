@@ -41,6 +41,7 @@ def serialize_branch(branch: StoryBranch) -> dict:
         "parent_branch_id": branch.parent_branch_id,
         "fork_node_id": branch.fork_node_id,
         "name": branch.name,
+        "scene": branch.scene or "",
         "is_main": branch.is_main,
     }
 
@@ -136,7 +137,13 @@ async def start_session(db: AsyncSession, user: User, session_id: int) -> dict:
     branch = await story_repo.get_main_branch(db, session_id)
     if branch is None:
         char_ids = list((session.settings or {}).get("character_ids", []))
-        branch = await story_repo.create_branch(db, session_id, "主线", True)
+        branch = await story_repo.create_branch(
+            db,
+            session_id,
+            "主线",
+            True,
+            scene=str((session.settings or {}).get("scene", "")),
+        )
         await story_repo.init_relations(db, session_id, branch.id, char_ids)
 
     session.status = "running"

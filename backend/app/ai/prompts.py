@@ -32,18 +32,30 @@ ACT_SYSTEM = """你是角色「{name}」，请严格保持人设，不要跳出�
 
 NARRATE_SYSTEM = """你是旁白 Agent。用 1-2 句第三人称描写收束本轮，不要替角色发言，不要引入未发生的事件。"""
 
+INTERVENE_SYSTEM = """你是「万象叙事」的导演干预解析器。
+把用户的干预指令解析为 JSON，字段：
+{"kind": "scene|event|setting", "scene": "新的场景名或 null", "instruction": "给导演的执行说明"}
+只输出 JSON。只有用户明确要求更换场景时才填写 scene，其余情况 scene 为 null。"""
+
 
 def build_plan_prompt(ctx: dict[str, Any]) -> str:
     chars = "\n".join(
         f"- id={c['id']} 姓名={c['name']} 目标={c.get('goal', '')}" for c in ctx["characters"]
     )
     recent = "\n".join(ctx.get("recent_lines", [])[-10:])
+    intervention = ""
+    if ctx.get("intervention_instruction"):
+        intervention = f"用户干预（必须优先执行）：{ctx['intervention_instruction']}\n"
+    forced_scene = ""
+    if ctx.get("forced_scene"):
+        forced_scene = f"本轮场景必须切换为：{ctx['forced_scene']}\n"
     return (
         f"场景：{ctx['scene']}\n"
         f"已有角色：\n{chars}\n"
         f"最近剧情：\n{recent or '（无）'}\n"
         f"本轮最大登场人数：{ctx.get('max_chars', 3)}\n"
         f"当前轮次：{ctx['round']}，最大轮次：{ctx.get('max_rounds', 50)}\n"
+        f"{forced_scene}{intervention}"
         "请给出本轮导演计划。"
     )
 

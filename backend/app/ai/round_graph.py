@@ -24,9 +24,11 @@ from app.db.models import (
     CharacterVersion,
     CharMemory,
     LLMCallLog,
+    StoryBranch,
     StoryNode,
     StorySession,
 )
+from app.repositories import story_repo
 from app.services import retrieval_service
 from app.services.ws_manager import ws_manager
 
@@ -138,8 +140,17 @@ async def plan_node(state: RoundState) -> dict[str, Any]:
     async with async_session_factory() as db:
         chars = await _load_characters(db, state["project_id"])
         session = await db.get(StorySession, state["session_id"])
-        scene = (session.settings or {}).get("scene", "未知之地") if session else "未知之地"
+        branch = await db.get(StoryBranch, state["branch_id"])
+        initial_scene = (session.settings or {}).get("scene", "未知之地") if session else "未知之地"
+        scene = (branch.scene or initial_scene) if branch else initial_scene
         recent = await _recent_lines(db, state["branch_id"])
+        intervention = await story_repo.latest_intervention(
+            db, state["branch_id"], max(state["round"] - 1, 0), mode="god"
+        )
+
+    directive: dict[str, Any] = {}
+    if intervention is not None:
+        directive = (intervention.payload or {}).get("directive") or {}
 
     max_chars = int(state.get("settings", {}).get("max_chars_per_round", 3))
     ctx = {
@@ -149,6 +160,8 @@ async def plan_node(state: RoundState) -> dict[str, Any]:
         "round": state["round"],
         "max_rounds": state.get("max_rounds", 50),
         "max_chars": max_chars,
+        "forced_scene": directive.get("scene"),
+        "intervention_instruction": directive.get("instruction"),
     }
     try:
         raw_plan = await _timed_llm(state, "plan", get_llm().plan(ctx))
@@ -162,10 +175,17 @@ async def plan_node(state: RoundState) -> dict[str, Any]:
         turn_order = [c["id"] for c in chars[:max_chars]]
     plan = {
         "turn_order": turn_order,
-        "scene": raw_plan.get("scene") or scene,
+        "scene": raw_plan.get("scene") or directive.get("scene") or scene,
         "goal": raw_plan.get("goal") or "继续推进剧情",
         "should_end": bool(raw_plan.get("should_end")) or not chars,
     }
+
+    if branch is not None and plan["scene"] != (branch.scene or ""):
+        async with async_session_factory() as db2:
+            stored = await db2.get(StoryBranch, state["branch_id"])
+            if stored is not None:
+                stored.scene = plan["scene"]
+                await db2.commit()
 
     await ws_manager.publish(
         state["session_id"],

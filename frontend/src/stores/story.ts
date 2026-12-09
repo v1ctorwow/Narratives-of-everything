@@ -178,6 +178,29 @@ export const useStoryStore = defineStore('story', () => {
     connect()
   }
 
+  async function intervene(
+    mode: 'god' | 'command',
+    targetCharId: number | null,
+    text: string,
+  ) {
+    if (!session.value || !branchId.value) return null
+    const result = await sessionApi.intervene(session.value.id, {
+      branch_id: branchId.value,
+      mode,
+      target_char_id: targetCharId,
+      text,
+    })
+    await switchBranch(result.new_branch_id)
+    return result
+  }
+
+  async function forkAt(nodeId: number) {
+    if (!session.value || !branchId.value) return null
+    const result = await sessionApi.forkBranch(session.value.id, branchId.value, nodeId)
+    await switchBranch(result.new_branch_id)
+    return result
+  }
+
   return {
     session,
     branches,
@@ -200,5 +223,7 @@ export const useStoryStore = defineStore('story', () => {
     connect,
     reset,
     switchBranch,
+    intervene,
+    forkAt,
   }
 })

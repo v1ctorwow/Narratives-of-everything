@@ -118,9 +118,17 @@
                 </span>
               </div>
               <div class="bubble">{{ node.content }}</div>
-              <div v-if="node.speaker_type === 'character'" class="actions">
+              <div v-if="node.speaker_type === 'character' || node.node_type === 'intervention'" class="actions">
                 <span>{{ node.node_type }}</span>
                 <span v-if="targetName(node)">目标：{{ targetName(node) }}</span>
+                <button
+                  v-if="node.round > 0 && node.node_type !== 'system'"
+                  class="rollback"
+                  type="button"
+                  @click="forkHere(node)"
+                >
+                  回溯到此处
+                </button>
               </div>
             </div>
           </template>
@@ -197,12 +205,40 @@
           </div>
 
           <div class="intervene">
-            <div class="section-label"><span>导演干预</span><span>M3 开放</span></div>
+            <div class="section-label">
+              <span>导演干预</span>
+              <span>{{ interveneMode === 'god' ? '上帝模式' : '指令模式' }}</span>
+            </div>
+            <div class="intervene-row">
+              <el-select v-model="interveneMode" size="small">
+                <el-option label="上帝模式" value="god" />
+                <el-option label="指令模式" value="command" />
+              </el-select>
+              <el-select
+                v-if="interveneMode === 'command'"
+                v-model="interveneTarget"
+                size="small"
+                placeholder="目标角色"
+              >
+                <el-option
+                  v-for="char in characters"
+                  :key="char.id"
+                  :label="char.name"
+                  :value="char.id"
+                />
+              </el-select>
+            </div>
             <textarea
-              disabled
-              placeholder="干预将派生新分支并注入导演上下文；当前版本尚未开放。"
+              v-model="interveneText"
+              placeholder="上帝模式：场景改为「山神庙」，逼两人避雨……&#10;指令模式：试探白露，不要暴露身份……"
             ></textarea>
-            <button class="send" disabled>发出干预</button>
+            <button
+              class="send"
+              :disabled="intervening || !interveneText.trim()"
+              @click="submitIntervention"
+            >
+              {{ intervening ? '处理中…' : '发出干预并派生分支' }}
+            </button>
           </div>
 
           <div class="footnote">
@@ -265,7 +301,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { characterApi, projectApi, sessionApi } from '@/api'
 import type { Character, Project, Session, StoryNode } from '@/types'
 import { useStoryStore } from '@/stores/story'
@@ -284,6 +320,10 @@ const creating = ref(false)
 const charDialogVisible = ref(false)
 const creatingChar = ref(false)
 const charForm = ref({ name: '', personality: '', goal: '', faction: '' })
+const interveneMode = ref<'god' | 'command'>('god')
+const interveneTarget = ref<number | null>(null)
+const interveneText = ref('')
+const intervening = ref(false)
 const form = ref({
   name: '新推演',
   initial_scene: '无名客栈',
@@ -302,6 +342,8 @@ const groupedNodes = computed<[number, StoryNode[]][]>(() => {
 })
 
 const sceneName = computed(() => {
+  const branchScene = store.currentBranch?.scene
+  if (branchScene) return branchScene
   const scene = store.session?.settings?.scene
   return typeof scene === 'string' && scene ? scene : '未命名场景'
 })
@@ -345,6 +387,7 @@ function nodeClass(node: StoryNode): string[] {
   const classes: string[] = []
   if (node.node_type === 'narration') classes.push('narration')
   if (node.node_type === 'system') classes.push('system')
+  if (node.node_type === 'intervention') classes.push('intervention')
   if (node.visibility === 'inner') classes.push('inner')
   if (node.visibility === 'private') classes.push('private')
   return classes
@@ -352,12 +395,12 @@ function nodeClass(node: StoryNode): string[] {
 
 function nodeTag(node: StoryNode): string {
   if (node.node_type === 'narration' || node.node_type === 'system') return ''
+  if (node.node_type === 'intervention') return '干预'
   if (node.visibility === 'inner') return '内心'
   if (node.visibility === 'private') return '私有'
   if (node.node_type === 'dialogue') return '公开'
   if (node.node_type === 'action') return '动作'
   if (node.node_type === 'event') return '事件'
-  if (node.node_type === 'intervention') return '干预'
   return ''
 }
 
@@ -381,6 +424,9 @@ async function loadBase() {
   characters.value = chars
   sessions.value = sessionList
   form.value.character_ids = chars.slice(0, 2).map((char) => char.id)
+  if (chars.length > 0) {
+    interveneTarget.value = chars[0].id
+  }
   if (sessionList.length > 0) {
     selectedSessionId.value = sessionList[0].id
     await store.selectSession(sessionList[0])
@@ -468,6 +514,46 @@ async function selectBranch(branchId: number) {
     await store.switchBranch(branchId)
   } catch (error) {
     ElMessage.error((error as Error).message)
+  }
+}
+
+async function submitIntervention() {
+  const text = interveneText.value.trim()
+  if (!text) {
+    ElMessage.warning('请输入干预内容')
+    return
+  }
+  if (interveneMode.value === 'command' && !interveneTarget.value) {
+    ElMessage.warning('指令模式需要选择目标角色')
+    return
+  }
+  intervening.value = true
+  try {
+    await store.intervene(
+      interveneMode.value,
+      interveneMode.value === 'command' ? interveneTarget.value : null,
+      text,
+    )
+    interveneText.value = ''
+    ElMessage.success('已派生新分支，干预将在下一轮生效')
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  } finally {
+    intervening.value = false
+  }
+}
+
+async function forkHere(node: StoryNode) {
+  try {
+    await ElMessageBox.confirm(
+      `从第 ${node.round} 轮的该节点派生新分支？原分支会保留。`,
+      '回溯到此处',
+      { type: 'warning' },
+    )
+    await store.forkAt(node.id)
+    ElMessage.success('已回溯并派生新分支')
+  } catch (error) {
+    if (error !== 'cancel') ElMessage.error((error as Error).message)
   }
 }
 

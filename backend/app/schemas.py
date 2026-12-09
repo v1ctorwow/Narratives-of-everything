@@ -121,6 +121,7 @@ class BranchOut(BaseModel):
     parent_branch_id: int | None
     fork_node_id: int | None
     name: str
+    scene: str = ""
     is_main: bool
 
 
@@ -165,6 +166,16 @@ class InterveneIn(BaseModel):
     mode: Literal["god", "command"] = "god"
     target_char_id: int | None = None
     text: str = Field(min_length=1, max_length=1000)
+
+
+class ForkIn(BaseModel):
+    node_id: int
+    name: str | None = Field(default=None, max_length=64)
+
+
+class BranchUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=64)
+    is_main: bool | None = None
 
 
 class ChunkUpdate(BaseModel):

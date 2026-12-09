@@ -498,6 +498,38 @@ a {
   color: var(--muted);
 }
 
+.actions .rollback {
+  padding: 2px 7px;
+  border: 1px solid #ddcbaa;
+  border-radius: 3px;
+  background: transparent;
+  color: #8a6a34;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.actions .rollback:hover {
+  border-color: var(--gold);
+  background: #fbf2df;
+}
+
+.msg.intervention .bubble {
+  border: 1px dashed #d9b48f;
+  border-left: 3px solid var(--accent);
+  background: #f8eee3;
+  color: #6d4a35;
+}
+
+.intervene-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.intervene-row .el-select {
+  flex: 1;
+}
+
 .round-actions {
   margin: 26px 0 4px;
   text-align: center;

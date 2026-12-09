@@ -3,7 +3,9 @@ import type {
   Branch,
   Character,
   Chunk,
+  ForkResult,
   IndexJob,
+  InterveneResult,
   Material,
   Project,
   RetrievalHit,
@@ -76,6 +78,33 @@ export const sessionApi = {  list: (projectId: number) => request<Session[]>(`/s
       `/sessions/${sessionId}/tree${branchId ? `?branch_id=${branchId}` : ''}`,
     ),
   branches: (sessionId: number) => request<Branch[]>(`/sessions/${sessionId}/branches`),
+  intervene: (
+    sessionId: number,
+    payload: {
+      branch_id: number
+      mode: 'god' | 'command'
+      target_char_id: number | null
+      text: string
+    },
+  ) =>
+    request<InterveneResult>(`/sessions/${sessionId}/intervene`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  forkBranch: (sessionId: number, branchId: number, nodeId: number) =>
+    request<ForkResult>(`/sessions/${sessionId}/branches/${branchId}/fork`, {
+      method: 'POST',
+      body: JSON.stringify({ node_id: nodeId }),
+    }),
+  updateBranch: (
+    sessionId: number,
+    branchId: number,
+    payload: { name?: string; is_main?: boolean },
+  ) =>
+    request<Branch>(`/sessions/${sessionId}/branches/${branchId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   stats: (sessionId: number, branchId?: number) =>
     request<Stats>(`/sessions/${sessionId}/stats${branchId ? `?branch_id=${branchId}` : ''}`),
 }

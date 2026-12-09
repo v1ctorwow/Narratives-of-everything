@@ -30,8 +30,23 @@ export interface Branch {
   id: number
   session_id: number
   name: string
+  scene: string
   is_main: boolean
   parent_branch_id: number | null
+  fork_node_id: number | null
+}
+
+export interface InterveneResult {
+  new_branch_id: number
+  node_id: number
+  directive: Record<string, any> | null
+  branch: Branch
+}
+
+export interface ForkResult {
+  new_branch_id: number
+  fork_node_id: number
+  branch: Branch
 }
 
 export interface StoryNode {
