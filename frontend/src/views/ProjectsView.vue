@@ -1,34 +1,52 @@
 <template>
-  <div class="page">
-    <div class="topbar">
-      <div class="title">万象叙事 · 项目</div>
-      <div>
-        <span style="margin-right: 12px; color: #8a8175; font-size: 13px">
-          {{ auth.username }}
-        </span>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="seal">万</div>
+        <div>
+          <div class="brand-name">万象叙事</div>
+          <div class="brand-sub">多角色自主叙事</div>
+        </div>
+      </div>
+      <div class="context">
+        <span>创作者 <strong>{{ auth.username || '—' }}</strong></span>
+        <span class="divider"></span>
         <el-button text @click="logout">退出</el-button>
       </div>
-    </div>
+    </header>
 
-    <div style="padding: 24px 24px 0">
-      <el-button type="primary" @click="dialogVisible = true">新建项目</el-button>
-    </div>
-
-    <div class="project-grid">
-      <el-card
-        v-for="project in projects"
-        :key="project.id"
-        class="project-card"
-        shadow="hover"
-        @click="openProject(project)"
-      >
-        <div style="font-weight: 600; margin-bottom: 8px">{{ project.name }}</div>
-        <div style="font-size: 12px; color: #8a8175; min-height: 32px">
-          {{ project.description || '暂无简介' }}
+    <main class="projects-main">
+      <div class="projects-head">
+        <div>
+          <h1>项目</h1>
+          <p>选择一个项目进入推演，或创建新的世界观。</p>
         </div>
-      </el-card>
-      <el-empty v-if="!loading && projects.length === 0" description="还没有项目，先新建一个" />
-    </div>
+        <button class="btn-solid" type="button" @click="dialogVisible = true">新建项目</button>
+      </div>
+
+      <div class="project-grid">
+        <article
+          v-for="project in projects"
+          :key="project.id"
+          class="project-card"
+          @click="openProject(project)"
+        >
+          <div class="project-kicker">PROJECT · {{ String(project.id).padStart(3, '0') }}</div>
+          <h2>{{ project.name }}</h2>
+          <p>{{ project.description || '暂无简介，进入后可补充世界观与角色。' }}</p>
+          <div class="project-foot">
+            <span>{{ project.visibility === 'public' ? '公开' : '私有' }}</span>
+            <span class="go">进入推演 →</span>
+          </div>
+        </article>
+      </div>
+
+      <el-empty
+        v-if="!loading && projects.length === 0"
+        description="还没有项目，先新建一个"
+        :image-size="90"
+      />
+    </main>
 
     <el-dialog v-model="dialogVisible" title="新建项目" width="420px">
       <el-form label-position="top">

@@ -1,8 +1,12 @@
 <template>
   <div class="login-page">
-    <el-card class="login-card">
-      <div class="brand">万象叙事</div>
-      <div class="brand-sub">多角色自主叙事生成系统</div>
+    <div class="login-panel">
+      <div class="login-brand">
+        <div class="seal">万</div>
+        <div class="login-title">万象叙事</div>
+      </div>
+      <div class="login-sub">多角色自主叙事生成系统</div>
+
       <el-tabs v-model="tab" stretch>
         <el-tab-pane label="登录" name="login">
           <el-form label-position="top" @submit.prevent="submit">
@@ -10,31 +14,42 @@
               <el-input v-model="form.username" placeholder="请输入用户名" />
             </el-form-item>
             <el-form-item label="密码">
-              <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" />
+              <el-input
+                v-model="form.password"
+                type="password"
+                show-password
+                placeholder="请输入密码"
+              />
             </el-form-item>
-            <el-button type="primary" :loading="loading" style="width: 100%" @click="submit">
-              登录
-            </el-button>
+            <button class="login-submit" type="button" :disabled="loading" @click="submit">
+              {{ loading ? '登录中…' : '登 录' }}
+            </button>
           </el-form>
         </el-tab-pane>
+
         <el-tab-pane label="注册" name="register">
           <el-form label-position="top" @submit.prevent="submit">
             <el-form-item label="用户名">
               <el-input v-model="form.username" placeholder="3-32 个字符" />
             </el-form-item>
             <el-form-item label="密码">
-              <el-input v-model="form.password" type="password" show-password placeholder="至少 6 位" />
+              <el-input
+                v-model="form.password"
+                type="password"
+                show-password
+                placeholder="至少 6 位"
+              />
             </el-form-item>
             <el-form-item label="邮箱（可选）">
               <el-input v-model="form.email" placeholder="用于找回账号" />
             </el-form-item>
-            <el-button type="primary" :loading="loading" style="width: 100%" @click="submit">
-              注册并登录
-            </el-button>
+            <button class="login-submit" type="button" :disabled="loading" @click="submit">
+              {{ loading ? '注册中…' : '注册并登录' }}
+            </button>
           </el-form>
         </el-tab-pane>
       </el-tabs>
-    </el-card>
+    </div>
   </div>
 </template>
 

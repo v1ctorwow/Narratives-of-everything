@@ -1,15 +1,28 @@
 <template>
-  <div class="page">
-    <div class="topbar">
-      <div class="title">
-        <el-button text @click="back">← 项目</el-button>
-        {{ project?.name || '推演' }}
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="seal">万</div>
+        <div>
+          <div class="brand-name">万象叙事</div>
+          <div class="brand-sub">多角色自主叙事</div>
+        </div>
       </div>
-      <div style="display: flex; align-items: center; gap: 12px">
+      <div class="context">
+        <el-button text class="back-link" @click="back">← 项目</el-button>
+        <span>项目 <strong>{{ project?.name || '—' }}</strong></span>
+        <span class="divider"></span>
+        <span>会话 <strong>{{ store.session?.name || '未选择' }}</strong></span>
+        <span class="divider"></span>
+        <span class="status" :class="statusClass">
+          {{ statusText(store.session?.status || 'init') }}
+          <template v-if="store.session">· 第 {{ store.lastRound }} 轮</template>
+        </span>
         <el-select
           v-model="selectedSessionId"
+          class="session-select"
           placeholder="选择会话"
-          style="width: 180px"
+          style="width: 150px"
           @change="onSessionChange"
         >
           <el-option
@@ -19,99 +32,186 @@
             :value="item.id"
           />
         </el-select>
-        <el-button @click="dialogVisible = true">新建推演</el-button>
+        <el-button class="btn-solid topbar-btn" @click="dialogVisible = true">新建推演</el-button>
       </div>
-    </div>
+    </header>
 
-    <div class="story-layout">
-      <aside class="panel">
-        <div class="panel-title">角色</div>
-        <el-button size="small" style="margin-bottom: 10px" @click="charDialogVisible = true">
-          新增角色
-        </el-button>
-        <div v-for="char in characters" :key="char.id" class="char-item">
-          <div class="name">{{ char.name }}</div>
-          <div class="goal">{{ char.goal || char.personality || '未填写目标' }}</div>
+    <main class="layout">
+      <aside class="panel left">
+        <div class="panel-head">
+          <div class="panel-title">在场人物</div>
+          <div class="panel-meta">{{ characters.length }} 人</div>
         </div>
-        <el-empty v-if="characters.length === 0" description="暂无角色" :image-size="60" />
+        <div class="panel-body">
+          <div class="scene-card">
+            <div class="label">当前场景</div>
+            <div class="name">{{ sceneName }}</div>
+            <div class="hint">{{ sceneHint }}</div>
+          </div>
+
+          <button class="add-char" type="button" @click="charDialogVisible = true">+ 新增角色</button>
+
+          <div
+            v-for="(char, index) in characters"
+            :key="char.id"
+            class="char"
+            :class="`c${(index % 3) + 1}`"
+          >
+            <div class="avatar">{{ char.name.slice(0, 1) }}</div>
+            <div>
+              <div class="char-name">{{ char.name }}</div>
+              <div class="char-meta">
+                {{ char.faction || '未属阵营' }} · 人设 v{{ char.version }}
+              </div>
+              <div class="char-goal">{{ char.goal || char.personality || '未填写目标' }}</div>
+            </div>
+          </div>
+
+          <el-empty v-if="characters.length === 0" description="暂无角色" :image-size="58" />
+        </div>
       </aside>
 
-      <section class="panel">
-        <div v-if="!store.session" class="empty">
-          暂无推演会话，点击右上角「新建推演」开始。
+      <section class="panel center">
+        <div class="panel-head">
+          <div class="panel-title">剧情流</div>
+          <div class="panel-meta">
+            {{ store.connected ? '已连接 · 实时同步' : '未连接' }}
+          </div>
         </div>
+
+        <div v-if="!store.session" class="flow">
+          <div class="empty">
+            暂无推演会话。<br />
+            点击右上角「新建推演」，选择角色与初始场景开始。
+          </div>
+        </div>
+
         <div v-else class="flow">
+          <div class="scene-head">
+            <div class="scene-eyebrow">
+              {{ store.lastRound > 0 ? `第 ${store.lastRound} 回` : '序章' }}
+            </div>
+            <h1 class="scene-title">{{ sceneName }}</h1>
+            <div class="scene-sub">
+              第 {{ store.lastRound }} 轮 / 共 {{ store.session.max_rounds }} 轮 ·
+              {{ statusText(store.session.status) }}
+            </div>
+          </div>
+
           <div v-if="store.nodes.length === 0" class="empty">
             点击右侧「开始推演」，让角色自主开场。
           </div>
+
           <template v-for="[round, items] in groupedNodes" :key="round">
-            <div class="round-divider">第 {{ round }} 轮</div>
+            <div class="round">第 {{ round }} 轮</div>
             <div
               v-for="node in items"
               :key="node.id"
-              class="line"
+              class="msg"
               :class="nodeClass(node)"
             >
-              <div class="speaker">{{ speakerLabel(node) }}</div>
-              <div>{{ node.content }}</div>
+              <div class="msg-head">
+                <span class="who">{{ speakerLabel(node) }}</span>
+                <span v-if="nodeTag(node)" class="tag" :class="tagClass(node)">
+                  {{ nodeTag(node) }}
+                </span>
+              </div>
+              <div class="bubble">{{ node.content }}</div>
+              <div v-if="node.speaker_type === 'character'" class="actions">
+                <span>{{ node.node_type }}</span>
+                <span v-if="targetName(node)">目标：{{ targetName(node) }}</span>
+              </div>
             </div>
           </template>
+
+          <div v-if="store.nodes.length > 0" class="round-actions">
+            <button class="ghost-btn" :disabled="!canNext" @click="onPrimary">
+              继续下一轮
+            </button>
+          </div>
         </div>
       </section>
 
-      <aside class="panel">
-        <div class="panel-title">推演控制</div>
-        <div class="ws-state">
-          WebSocket：{{ store.connected ? '已连接' : '未连接' }} · 当前分支
-          {{ store.currentBranch?.name || '-' }}
+      <aside class="panel right">
+        <div class="panel-head">
+          <div class="panel-title">推演控制</div>
+          <div class="panel-meta">{{ store.session?.mode === 'auto' ? '自动模式' : '手动模式' }}</div>
         </div>
-        <div class="control-row">
-          <el-button
-            type="primary"
-            :disabled="!canStart"
-            :loading="store.busy"
-            @click="run(store.start)"
-          >
-            开始推演
-          </el-button>
-          <el-button :disabled="!canNext" :loading="store.busy" @click="run(store.nextRound)">
-            继续一轮
-          </el-button>
-        </div>
-        <div class="control-row">
-          <el-button :disabled="!canPause" @click="run(store.pause)">暂停</el-button>
-          <el-button :disabled="!canStop" @click="run(store.stop)">结束</el-button>
-          <el-button text @click="store.refresh()">刷新</el-button>
-        </div>
+        <div class="panel-body">
+          <div class="ws">
+            <span class="dot" :class="{ off: !store.connected }"></span>
+            WebSocket {{ store.connected ? '已连接' : '未连接' }} · 当前分支
+            {{ store.currentBranch?.name || '-' }}
+          </div>
 
-        <div class="panel-title" style="margin-top: 18px">分支</div>
-        <el-select v-model="branchModel" style="width: 100%">
-          <el-option
+          <div class="controls">
+            <button
+              class="btn primary"
+              :disabled="primaryDisabled || store.busy"
+              @click="onPrimary"
+            >
+              {{ store.busy ? '处理中…' : primaryLabel }}
+            </button>
+            <button class="btn" :disabled="!canPause" @click="run(store.pause)">暂停</button>
+            <button class="btn" :disabled="!canStop" @click="run(store.stop)">结束</button>
+          </div>
+
+          <div class="section-label">
+            <span>分支</span><span>{{ store.branches.length }} 条</span>
+          </div>
+          <div
             v-for="branch in store.branches"
             :key="branch.id"
-            :label="`${branch.name}${branch.is_main ? '（主干）' : ''}`"
-            :value="branch.id"
-          />
-        </el-select>
+            class="branch"
+            :class="{ active: branch.id === store.branchId }"
+            @click="selectBranch(branch.id)"
+          >
+            <span class="name">{{ branch.name }}{{ branch.is_main ? ' · 主线' : '' }}</span>
+            <span class="meta">{{ branch.is_main ? 'MAIN' : 'BRANCH' }}</span>
+          </div>
+          <div v-if="store.branches.length === 0" class="footnote">启动推演后自动创建主线分支。</div>
 
-        <div class="panel-title" style="margin-top: 18px">统计</div>
-        <div class="stats">
-          <div>状态：{{ statusText(store.session?.status || 'init') }}</div>
-          <div>轮次：{{ store.lastRound }} / {{ store.session?.max_rounds }}</div>
-          <div>节点数：{{ store.stats?.nodes ?? store.nodes.length }}</div>
-          <div>Token：{{ store.stats?.prompt_tokens ?? 0 }} / {{ store.stats?.completion_tokens ?? 0 }}</div>
+          <div class="section-label">
+            <span>本轮统计</span><span>第 {{ store.lastRound }} 轮</span>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <div class="k">轮次</div>
+              <div class="v">
+                {{ store.lastRound }} <small>/ {{ store.session?.max_rounds ?? 0 }}</small>
+              </div>
+            </div>
+            <div class="stat">
+              <div class="k">节点</div>
+              <div class="v">{{ store.stats?.nodes ?? store.nodes.length }}</div>
+            </div>
+            <div class="stat">
+              <div class="k">Prompt</div>
+              <div class="v">{{ store.stats?.prompt_tokens ?? 0 }}</div>
+            </div>
+            <div class="stat">
+              <div class="k">Completion</div>
+              <div class="v">{{ store.stats?.completion_tokens ?? 0 }}</div>
+            </div>
+          </div>
+
+          <div class="intervene">
+            <div class="section-label"><span>导演干预</span><span>M3 开放</span></div>
+            <textarea
+              disabled
+              placeholder="干预将派生新分支并注入导演上下文；当前版本尚未开放。"
+            ></textarea>
+            <button class="send" disabled>发出干预</button>
+          </div>
+
+          <div class="footnote">
+            干预会落为一条 intervention 节点，并从当前轮次派生新分支；原剧情线保留。
+          </div>
+
+          <div v-if="store.lastError" class="error-tip">{{ store.lastError }}</div>
         </div>
-
-        <el-alert
-          v-if="store.lastError"
-          :title="store.lastError"
-          type="error"
-          show-icon
-          :closable="false"
-          style="margin-top: 12px"
-        />
       </aside>
-    </div>
+    </main>
 
     <el-dialog v-model="charDialogVisible" title="新增角色" width="460px">
       <el-form label-position="top">
@@ -200,6 +300,19 @@ const groupedNodes = computed<[number, StoryNode[]][]>(() => {
   return [...map.entries()].sort((a, b) => a[0] - b[0])
 })
 
+const sceneName = computed(() => {
+  const scene = store.session?.settings?.scene
+  return typeof scene === 'string' && scene ? scene : '未命名场景'
+})
+
+const sceneHint = computed(() =>
+  store.session
+    ? '角色在此自主行动；场景切换由导演 Agent 决定。'
+    : '创建会话时设定初始场景，角色将在此开场。',
+)
+
+const statusClass = computed(() => store.session?.status || 'init')
+
 const canStart = computed(() => store.session?.status === 'init')
 const canNext = computed(
   () =>
@@ -210,15 +323,14 @@ const canNext = computed(
 const canPause = computed(() => store.session?.status === 'running')
 const canStop = computed(() => ['running', 'paused'].includes(store.session?.status ?? ''))
 
-const branchModel = computed({
-  get: () => store.branchId,
-  set: (value: number) => {
-    if (value && value !== store.branchId) void store.switchBranch(value)
-  },
-})
+const isStart = computed(() => store.session?.status === 'init')
+const primaryLabel = computed(() => (isStart.value ? '开始推演' : '继续一轮'))
+const primaryDisabled = computed(() => (isStart.value ? !canStart.value : !canNext.value))
 
 function statusText(status: string): string {
-  return { init: '未开始', running: '推演中', paused: '已暂停', finished: '已结束' }[status] ?? status
+  return (
+    { init: '未开始', running: '推演中', paused: '已暂停', finished: '已结束' }[status] ?? status
+  )
 }
 
 function speakerLabel(node: StoryNode): string {
@@ -235,6 +347,27 @@ function nodeClass(node: StoryNode): string[] {
   if (node.visibility === 'inner') classes.push('inner')
   if (node.visibility === 'private') classes.push('private')
   return classes
+}
+
+function nodeTag(node: StoryNode): string {
+  if (node.node_type === 'narration' || node.node_type === 'system') return ''
+  if (node.visibility === 'inner') return '内心'
+  if (node.visibility === 'private') return '私有'
+  if (node.node_type === 'dialogue') return '公开'
+  if (node.node_type === 'action') return '动作'
+  if (node.node_type === 'event') return '事件'
+  if (node.node_type === 'intervention') return '干预'
+  return ''
+}
+
+function tagClass(node: StoryNode): string {
+  return node.visibility === 'inner' || node.visibility === 'private' ? node.visibility : ''
+}
+
+function targetName(node: StoryNode): string {
+  const targetId = node.payload?.target_char_id
+  if (!targetId) return ''
+  return characters.value.find((item) => item.id === targetId)?.name || `#${targetId}`
 }
 
 async function loadBase() {
@@ -319,6 +452,19 @@ async function run(action: () => Promise<void>) {
       const current = latest.find((item) => item.id === store.session?.id)
       if (current) store.session.status = current.status
     }
+  } catch (error) {
+    ElMessage.error((error as Error).message)
+  }
+}
+
+function onPrimary() {
+  void run(isStart.value ? store.start : store.nextRound)
+}
+
+async function selectBranch(branchId: number) {
+  if (branchId === store.branchId) return
+  try {
+    await store.switchBranch(branchId)
   } catch (error) {
     ElMessage.error((error as Error).message)
   }

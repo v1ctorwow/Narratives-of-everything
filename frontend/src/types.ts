@@ -13,6 +13,7 @@ export interface Character {
   personality: string
   goal: string
   faction: string
+  version?: number
 }
 
 export interface Session {
@@ -44,6 +45,7 @@ export interface StoryNode {
   speaker_name?: string | null
   content: string
   visibility: string
+  payload?: Record<string, any>
 }
 
 export interface TreeData {
